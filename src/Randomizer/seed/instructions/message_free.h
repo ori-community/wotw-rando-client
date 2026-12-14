@@ -1,0 +1,24 @@
+#pragma once
+#include <Randomizer/seed/instruction_utils.h>
+#include <Randomizer/seed/seed.h>
+
+INSTRUCTION(MessageFree)
+    explicit MessageFree(const std::size_t id) :
+        id(id) {}
+
+    std::size_t id;
+    void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
+        auto message = std::make_shared<core::api::messages::MessageBox>();
+        message->coordinate_system().set(core::api::messages::CoordinateSystem::Screen);
+
+        environment.add_free_message_box(id, message);
+    }
+
+    [[nodiscard]] std::string to_string(const Seed& seed, const memory::SeedMemory& memory) override {
+        return std::format("MessageFree {}", id);
+    }
+
+    static std::unique_ptr<IInstruction> from_json(const nlohmann::json& j) {
+        return std::make_unique<MessageFree>(j.get<std::size_t>());
+    }
+};

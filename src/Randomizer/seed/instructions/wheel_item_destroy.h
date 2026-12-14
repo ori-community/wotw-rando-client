@@ -1,0 +1,25 @@
+#pragma once
+#include <Randomizer/features/wheel.h>
+#include <Randomizer/seed/instruction_utils.h>
+#include <Randomizer/seed/seed.h>
+
+INSTRUCTION(WheelItemDestroy)
+    WheelItemDestroy(const int wheel, const features::wheel::WheelItemPosition position) :
+        wheel(wheel),
+        position(position) {}
+
+    int wheel;
+    features::wheel::WheelItemPosition position;
+
+    void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
+        remove_wheel_item(wheel, position);
+    }
+
+    [[nodiscard]] std::string to_string(const Seed& seed, const memory::SeedMemory& memory) override {
+        return std::format("WheelItemDestroy -> Wheel {}, Position {}", wheel, static_cast<int>(position));
+    }
+
+    static std::unique_ptr<IInstruction> from_json(const nlohmann::json& j) {
+        return std::make_unique<WheelItemDestroy>(j.at(0).get<int>(), parse_enum<features::wheel::WheelItemPosition>(j.at(1)));
+    }
+};

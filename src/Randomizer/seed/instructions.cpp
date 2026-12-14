@@ -8,8 +8,6 @@
 #include <Randomizer/seed/instructions/arithmetic_float.h>
 #include <Randomizer/seed/instructions/arithmetic_integer.h>
 #include <Randomizer/seed/instructions/boolean_to_string.h>
-#include <Randomizer/seed/instructions/close_menu.h>
-#include <Randomizer/seed/instructions/close_weapon_wheel.h>
 #include <Randomizer/seed/instructions/compare_boolean.h>
 #include <Randomizer/seed/instructions/compare_float.h>
 #include <Randomizer/seed/instructions/compare_integer.h>
@@ -19,16 +17,9 @@
 #include <Randomizer/seed/instructions/copy_float.h>
 #include <Randomizer/seed/instructions/copy_integer.h>
 #include <Randomizer/seed/instructions/copy_string.h>
-#include <Randomizer/seed/instructions/create_spoiler_map_icon.h>
-#include <Randomizer/seed/instructions/create_stats_entry.h>
-#include <Randomizer/seed/instructions/create_warp_icon.h>
 #include <Randomizer/seed/instructions/deal_enemy_damage.h>
 #include <Randomizer/seed/instructions/debug_log.h>
 #include <Randomizer/seed/instructions/define_timer.h>
-#include <Randomizer/seed/instructions/destroy_warp_icon.h>
-#include <Randomizer/seed/instructions/destroy_wheel_item.h>
-#include <Randomizer/seed/instructions/disable_server_sync.h>
-#include <Randomizer/seed/instructions/enable_server_sync.h>
 #include <Randomizer/seed/instructions/equip.h>
 #include <Randomizer/seed/instructions/execute.h>
 #include <Randomizer/seed/instructions/execute_if.h>
@@ -37,52 +28,48 @@
 #include <Randomizer/seed/instructions/fetch_integer.h>
 #include <Randomizer/seed/instructions/float_to_integer.h>
 #include <Randomizer/seed/instructions/float_to_string.h>
-#include <Randomizer/seed/instructions/free_message.h>
-#include <Randomizer/seed/instructions/free_message_alignment.h>
-#include <Randomizer/seed/instructions/free_message_box_width.h>
-#include <Randomizer/seed/instructions/free_message_coordinate_system.h>
-#include <Randomizer/seed/instructions/free_message_hide.h>
-#include <Randomizer/seed/instructions/free_message_horizontal_anchor.h>
-#include <Randomizer/seed/instructions/free_message_position.h>
-#include <Randomizer/seed/instructions/free_message_show.h>
-#include <Randomizer/seed/instructions/free_message_vertical_anchor.h>
 #include <Randomizer/seed/instructions/integer_to_float.h>
 #include <Randomizer/seed/instructions/integer_to_string.h>
 #include <Randomizer/seed/instructions/is_in_circle.h>
-#include <Randomizer/seed/instructions/is_in_shape.h>
 #include <Randomizer/seed/instructions/is_in_rectangle.h>
+#include <Randomizer/seed/instructions/is_in_shape.h>
 #include <Randomizer/seed/instructions/logic_operation.h>
-#include <Randomizer/seed/instructions/mark_spoiler_map_icon_collected.h>
+#include <Randomizer/seed/instructions/menu_close.h>
 #include <Randomizer/seed/instructions/message_background.h>
 #include <Randomizer/seed/instructions/message_destroy.h>
+#include <Randomizer/seed/instructions/message_free.h>
+#include <Randomizer/seed/instructions/message_free_alignment.h>
+#include <Randomizer/seed/instructions/message_free_box_width.h>
+#include <Randomizer/seed/instructions/message_free_coordinate_system.h>
+#include <Randomizer/seed/instructions/message_free_hide.h>
+#include <Randomizer/seed/instructions/message_free_horizontal_anchor.h>
+#include <Randomizer/seed/instructions/message_free_position.h>
+#include <Randomizer/seed/instructions/message_free_show.h>
+#include <Randomizer/seed/instructions/message_free_vertical_anchor.h>
+#include <Randomizer/seed/instructions/message_queued.h>
+#include <Randomizer/seed/instructions/message_queued_scoped_pickup_position.h>
 #include <Randomizer/seed/instructions/message_text.h>
 #include <Randomizer/seed/instructions/message_timeout.h>
-#include <Randomizer/seed/instructions/shape_circle.h>
-#include <Randomizer/seed/instructions/shape_destroy.h>
-#include <Randomizer/seed/instructions/shape_rectangle.h>
-#include <Randomizer/seed/instructions/queued_message.h>
-#include <Randomizer/seed/instructions/queued_message_scoped_pickup_position.h>
-#include <Randomizer/seed/instructions/reset_all_wheels.h>
 #include <Randomizer/seed/instructions/round.h>
 #include <Randomizer/seed/instructions/save.h>
 #include <Randomizer/seed/instructions/save_at.h>
+#include <Randomizer/seed/instructions/server_sync_disable.h>
+#include <Randomizer/seed/instructions/server_sync_enable.h>
 #include <Randomizer/seed/instructions/set_boolean.h>
 #include <Randomizer/seed/instructions/set_float.h>
 #include <Randomizer/seed/instructions/set_integer.h>
-#include <Randomizer/seed/instructions/set_shop_item_description.h>
-#include <Randomizer/seed/instructions/set_shop_item_hidden.h>
-#include <Randomizer/seed/instructions/set_shop_item_icon.h>
-#include <Randomizer/seed/instructions/set_shop_item_locked.h>
-#include <Randomizer/seed/instructions/set_shop_item_name.h>
-#include <Randomizer/seed/instructions/set_shop_item_price.h>
 #include <Randomizer/seed/instructions/set_string.h>
-#include <Randomizer/seed/instructions/set_trial_hint.h>
-#include <Randomizer/seed/instructions/set_warp_icon_label.h>
-#include <Randomizer/seed/instructions/set_wheel_item_color.h>
-#include <Randomizer/seed/instructions/set_wheel_item_description.h>
-#include <Randomizer/seed/instructions/set_wheel_item_icon.h>
-#include <Randomizer/seed/instructions/set_wheel_item_name.h>
-#include <Randomizer/seed/instructions/set_wheel_pinned.h>
+#include <Randomizer/seed/instructions/shape_circle.h>
+#include <Randomizer/seed/instructions/shape_destroy.h>
+#include <Randomizer/seed/instructions/shape_rectangle.h>
+#include <Randomizer/seed/instructions/shop_item_description.h>
+#include <Randomizer/seed/instructions/shop_item_hidden.h>
+#include <Randomizer/seed/instructions/shop_item_icon.h>
+#include <Randomizer/seed/instructions/shop_item_locked.h>
+#include <Randomizer/seed/instructions/shop_item_name.h>
+#include <Randomizer/seed/instructions/shop_item_price.h>
+#include <Randomizer/seed/instructions/spoiler_map_icon.h>
+#include <Randomizer/seed/instructions/spoiler_map_icon_mark_collected.h>
 #include <Randomizer/seed/instructions/stack_copy_boolean.h>
 #include <Randomizer/seed/instructions/stack_copy_float.h>
 #include <Randomizer/seed/instructions/stack_copy_integer.h>
@@ -93,15 +80,28 @@
 #include <Randomizer/seed/instructions/stack_push_float.h>
 #include <Randomizer/seed/instructions/stack_push_integer.h>
 #include <Randomizer/seed/instructions/stack_push_string.h>
+#include <Randomizer/seed/instructions/stats_entry.h>
 #include <Randomizer/seed/instructions/store_boolean.h>
 #include <Randomizer/seed/instructions/store_float.h>
 #include <Randomizer/seed/instructions/store_integer.h>
 #include <Randomizer/seed/instructions/string_contains.h>
 #include <Randomizer/seed/instructions/string_length.h>
-#include <Randomizer/seed/instructions/switch_wheel.h>
+#include <Randomizer/seed/instructions/trial_hint.h>
 #include <Randomizer/seed/instructions/trigger_keybind.h>
 #include <Randomizer/seed/instructions/unequip.h>
 #include <Randomizer/seed/instructions/warp.h>
+#include <Randomizer/seed/instructions/warp_icon.h>
+#include <Randomizer/seed/instructions/warp_icon_destroy.h>
+#include <Randomizer/seed/instructions/warp_icon_label.h>
+#include <Randomizer/seed/instructions/weapon_wheel_close.h>
+#include <Randomizer/seed/instructions/wheel_item_color.h>
+#include <Randomizer/seed/instructions/wheel_item_description.h>
+#include <Randomizer/seed/instructions/wheel_item_destroy.h>
+#include <Randomizer/seed/instructions/wheel_item_icon.h>
+#include <Randomizer/seed/instructions/wheel_item_name.h>
+#include <Randomizer/seed/instructions/wheel_pinned.h>
+#include <Randomizer/seed/instructions/wheel_reset_all.h>
+#include <Randomizer/seed/instructions/wheel_switch.h>
 #include <Randomizer/seed/instructions/world_name.h>
 #include <Randomizer/seed/seed.h>
 #include <Randomizer/uber_states/randomizer_uber_states.h>
@@ -157,11 +157,6 @@ namespace randomizer::seed {
             register_instruction<ArithmeticFloat>(factories);
             register_instruction<ArithmeticInteger>(factories);
             register_instruction<BooleanToString>(factories);
-            register_instruction<ShapeCircle>(factories);
-            register_instruction<ShapeDestroy>(factories);
-            register_instruction<ShapeRectangle>(factories);
-            register_instruction<CloseMenu>(factories);
-            register_instruction<CloseWeaponWheel>(factories);
             register_instruction<CompareBoolean>(factories);
             register_instruction<CompareFloat>(factories);
             register_instruction<CompareInteger>(factories);
@@ -171,16 +166,9 @@ namespace randomizer::seed {
             register_instruction<CopyFloat>(factories);
             register_instruction<CopyInteger>(factories);
             register_instruction<CopyString>(factories);
-            register_instruction<CreateStatsEntry>(factories);
-            register_instruction<CreateSpoilerMapIcon>(factories);
-            register_instruction<CreateWarpIcon>(factories);
             register_instruction<DealEnemyDamage>(factories);
             register_instruction<DebugLog>(factories);
             register_instruction<DefineTimer>(factories);
-            register_instruction<DestroyWarpIcon>(factories);
-            register_instruction<DestroyWheelItem>(factories);
-            register_instruction<DisableServerSync>(factories);
-            register_instruction<EnableServerSync>(factories);
             register_instruction<Equip>(factories);
             register_instruction<Execute>(factories);
             register_instruction<ExecuteIf>(factories);
@@ -189,49 +177,48 @@ namespace randomizer::seed {
             register_instruction<FetchInteger>(factories);
             register_instruction<FloatToInteger>(factories);
             register_instruction<FloatToString>(factories);
-            register_instruction<FreeMessage>(factories);
-            register_instruction<FreeMessageAlignment>(factories);
-            register_instruction<FreeMessageBoxWidth>(factories);
-            register_instruction<FreeMessageCoordinateSystem>(factories);
-            register_instruction<FreeMessageHide>(factories);
-            register_instruction<FreeMessageHorizontalAnchor>(factories);
-            register_instruction<FreeMessagePosition>(factories);
-            register_instruction<FreeMessageShow>(factories);
-            register_instruction<FreeMessageVerticalAnchor>(factories);
             register_instruction<IntegerToFloat>(factories);
             register_instruction<IntegerToString>(factories);
             register_instruction<IsInCircle>(factories);
-            register_instruction<IsInShape>(factories);
             register_instruction<IsInRectangle>(factories);
+            register_instruction<IsInShape>(factories);
             register_instruction<LogicOperation>(factories);
-            register_instruction<MarkSpoilerMapIconCollected>(factories);
+            register_instruction<MenuClose>(factories);
             register_instruction<MessageBackground>(factories);
             register_instruction<MessageDestroy>(factories);
+            register_instruction<MessageFree>(factories);
+            register_instruction<MessageFreeAlignment>(factories);
+            register_instruction<MessageFreeBoxWidth>(factories);
+            register_instruction<MessageFreeCoordinateSystem>(factories);
+            register_instruction<MessageFreeHide>(factories);
+            register_instruction<MessageFreeHorizontalAnchor>(factories);
+            register_instruction<MessageFreePosition>(factories);
+            register_instruction<MessageFreeShow>(factories);
+            register_instruction<MessageFreeVerticalAnchor>(factories);
+            register_instruction<MessageQueued>(factories);
+            register_instruction<MessageQueuedScopedPickupPosition>(factories);
             register_instruction<MessageText>(factories);
             register_instruction<MessageTimeout>(factories);
-            register_instruction<QueuedMessage>(factories);
-            register_instruction<QueuedMessageScopedPickupPosition>(factories);
-            register_instruction<ResetAllWheels>(factories);
             register_instruction<Round>(factories);
             register_instruction<Save>(factories);
             register_instruction<SaveAt>(factories);
+            register_instruction<ServerSyncDisable>(factories);
+            register_instruction<ServerSyncEnable>(factories);
             register_instruction<SetBoolean>(factories);
             register_instruction<SetFloat>(factories);
             register_instruction<SetInteger>(factories);
-            register_instruction<SetShopItemDescription>(factories);
-            register_instruction<SetShopItemHidden>(factories);
-            register_instruction<SetShopItemIcon>(factories);
-            register_instruction<SetShopItemLocked>(factories);
-            register_instruction<SetShopItemName>(factories);
-            register_instruction<SetShopItemPrice>(factories);
             register_instruction<SetString>(factories);
-            register_instruction<SetTrialHint>(factories);
-            register_instruction<SetWarpIconLabel>(factories);
-            register_instruction<SetWheelItemColor>(factories);
-            register_instruction<SetWheelItemDescription>(factories);
-            register_instruction<SetWheelItemIcon>(factories);
-            register_instruction<SetWheelItemName>(factories);
-            register_instruction<SetWheelPinned>(factories);
+            register_instruction<ShapeCircle>(factories);
+            register_instruction<ShapeDestroy>(factories);
+            register_instruction<ShapeRectangle>(factories);
+            register_instruction<ShopItemDescription>(factories);
+            register_instruction<ShopItemHidden>(factories);
+            register_instruction<ShopItemIcon>(factories);
+            register_instruction<ShopItemLocked>(factories);
+            register_instruction<ShopItemName>(factories);
+            register_instruction<ShopItemPrice>(factories);
+            register_instruction<SpoilerMapIcon>(factories);
+            register_instruction<SpoilerMapIconMarkCollected>(factories);
             register_instruction<StackCopyBoolean>(factories);
             register_instruction<StackCopyFloat>(factories);
             register_instruction<StackCopyInteger>(factories);
@@ -242,15 +229,28 @@ namespace randomizer::seed {
             register_instruction<StackPushFloat>(factories);
             register_instruction<StackPushInteger>(factories);
             register_instruction<StackPushString>(factories);
+            register_instruction<StatsEntry>(factories);
             register_instruction<StoreBoolean>(factories);
             register_instruction<StoreFloat>(factories);
             register_instruction<StoreInteger>(factories);
             register_instruction<StringContains>(factories);
             register_instruction<StringLength>(factories);
-            register_instruction<SwitchWheel>(factories);
+            register_instruction<TrialHint>(factories);
             register_instruction<TriggerKeybind>(factories);
             register_instruction<Unequip>(factories);
             register_instruction<Warp>(factories);
+            register_instruction<WarpIcon>(factories);
+            register_instruction<WarpIconDestroy>(factories);
+            register_instruction<WarpIconLabel>(factories);
+            register_instruction<WeaponWheelClose>(factories);
+            register_instruction<WheelItemColor>(factories);
+            register_instruction<WheelItemDescription>(factories);
+            register_instruction<WheelItemDestroy>(factories);
+            register_instruction<WheelItemIcon>(factories);
+            register_instruction<WheelItemName>(factories);
+            register_instruction<WheelPinned>(factories);
+            register_instruction<WheelResetAll>(factories);
+            register_instruction<WheelSwitch>(factories);
             register_instruction<WorldName>(factories);
 
             return factories;
@@ -550,7 +550,7 @@ namespace randomizer::seed {
 
         m_warp_icons.clear();
         for (const auto& [id, serialized_icon] : m_serialized_warp_icons) {
-            const auto warp_icon = instructions::CreateWarpIcon::create_warp_icon(serialized_icon.position, serialized_icon.label);
+            const auto warp_icon = instructions::WarpIcon::create_warp_icon(serialized_icon.position, serialized_icon.label);
             m_warp_icons[id] = warp_icon;
         }
     }
