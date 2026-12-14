@@ -33,9 +33,6 @@
     "version>=" : "1.11.4",
     "features" : [ "zstd" ]
   }, {
-    "name" : "libremidi",
-    "version>=" : "5.4.3"
-  }, {
     "name" : "magic-enum",
     "version>=" : "0.9.8"
   }, {

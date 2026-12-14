@@ -211,8 +211,8 @@ target_link_libraries(${PROJECT_NAME} magic_enum::magic_enum)
 find_package(cppzmq CONFIG REQUIRED)
 target_link_libraries(${PROJECT_NAME} cppzmq cppzmq-static)
 
-find_package(libremidi CONFIG REQUIRED)
-target_link_libraries(${PROJECT_NAME} libremidi)
+# find_package(libremidi CONFIG REQUIRED)
+# target_link_libraries(${PROJECT_NAME} libremidi)
 
 find_package(SDL3 CONFIG REQUIRED)
 target_link_libraries(${PROJECT_NAME} SDL3::SDL3)
