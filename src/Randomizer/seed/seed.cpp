@@ -40,7 +40,7 @@ namespace randomizer::seed {
         {
             common::ScopedSetter _(m_is_reading_seed, true);
 
-            for (auto& condition: m_parse_output->data.triggers) {
+            for (auto& condition: m_parse_output->data.uber_state_triggers) {
                 condition.trigger | vx::match {
                     [&](const int& condition_command_id) {
                         auto builder = core::reactivity::watch_effect()
@@ -178,8 +178,8 @@ namespace randomizer::seed {
         --m_command_stack_size;
     }
 
-    void Seed::trigger(const SeedClientEvent event, bool force_outside_game) {
-        if (m_parse_output == nullptr || m_parse_output->data.events[event].empty()) {
+    void Seed::trigger(const SeedClientTrigger event, bool force_outside_game) {
+        if (m_parse_output == nullptr || !m_parse_output->data.client_triggers.contains(event)) {
             // Lessen spam on seed debugger.
             return;
         }
@@ -190,16 +190,14 @@ namespace randomizer::seed {
             return;
         }
 
-        for (const auto& command: m_parse_output->data.events[event]) {
-            execute_command(command);
-        }
+        execute_command(m_parse_output->data.client_triggers.at(event));
 
         if (
-            event == SeedClientEvent::Spawn ||
-            event == SeedClientEvent::SaveLoaded ||
-            event == SeedClientEvent::SeedChanged
+            event == SeedClientTrigger::Spawn ||
+            event == SeedClientTrigger::SaveLoaded ||
+            event == SeedClientTrigger::SeedChanged
         ) {
-            trigger(SeedClientEvent::Initialize, force_outside_game);
+            trigger(SeedClientTrigger::Initialize, force_outside_game);
         }
     }
 

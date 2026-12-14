@@ -103,8 +103,8 @@ namespace randomizer {
                 false
             );
 
-            game_seed().trigger(seed::SeedClientEvent::SaveLoaded, true);
-            game_seed().trigger(seed::SeedClientEvent::Spawn, true);
+            game_seed().trigger(seed::SeedClientTrigger::SaveLoaded, true);
+            game_seed().trigger(seed::SeedClientTrigger::Spawn, true);
         });
 
         [[maybe_unused]]
@@ -128,7 +128,7 @@ namespace randomizer {
         auto on_fixed_update = core::api::game::event_bus().on<core::api::game::events::FixedUpdate>([](auto) {
             const float delta_time = core::api::game::fixed_delta_time();
 
-            game_seed().trigger(seed::SeedClientEvent::Tick);
+            game_seed().trigger(seed::SeedClientTrigger::Tick);
             game_seed().process_timers(delta_time);
         });
 
@@ -141,12 +141,12 @@ namespace randomizer {
 
         [[maybe_unused]]
         auto on_restore_checkpoint = core::api::game::event_bus().on<core::api::game::events::RestoredCheckpoint>([](auto) {
-            randomizer_seed.trigger(seed::SeedClientEvent::SaveLoaded);
+            randomizer_seed.trigger(seed::SeedClientTrigger::SaveLoaded);
         });
 
         [[maybe_unused]]
         auto on_respawned = core::api::game::event_bus().on<core::api::game::events::RespawnedAfterDeath>([](auto) {
-            randomizer_seed.trigger(seed::SeedClientEvent::RespawnAfterDeath);
+            randomizer_seed.trigger(seed::SeedClientTrigger::RespawnAfterDeath);
         });
 
         [[maybe_unused]]
@@ -233,7 +233,7 @@ namespace randomizer {
             case seed::SourceStatus::Ready:
                 seed_archive_save_data->seed_archive = *seed_archive;
                 randomizer_seed.read(seed_archive_save_data->seed_archive, seed::parse, true);
-                game_seed().trigger(seed::SeedClientEvent::SeedChanged, true);
+                game_seed().trigger(seed::SeedClientTrigger::SeedChanged, true);
                 break;
             case seed::SourceStatus::Loading:
                 message_queue().enqueue({

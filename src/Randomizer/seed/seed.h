@@ -5,7 +5,7 @@
 #include <Modloader/app/structs/GameController_GameDifficultyModes__Enum.h>
 #include <Randomizer/seed/archive.h>
 #include <Randomizer/seed/instructions.h>
-#include <Randomizer/seed/seed_client_event.h>
+#include <Randomizer/seed/client_trigger.h>
 #include <Randomizer/seed/seed_source.h>
 #include <nlohmann/json.hpp>
 #include <semver.hpp>
@@ -15,7 +15,7 @@
 namespace randomizer::seed {
     struct SeedData {
         using command_t = std::vector<std::unique_ptr<IInstruction>>;
-        struct Trigger {
+        struct UberStateTrigger {
             /**
              * int = command ID to be executed, command returns whether a condition is satisfied, triggers when that changes from false to true.
              * UberState = trigger every time that uber state changes
@@ -26,8 +26,9 @@ namespace randomizer::seed {
             core::reactivity::ReactiveEffect::ptr_t reactive_effect;
         };
 
-        std::vector<Trigger> triggers;
-        std::unordered_map<SeedClientEvent, std::vector<int>> events;
+        std::vector<UberStateTrigger> uber_state_triggers;
+        std::unordered_map<SeedClientTrigger, int> client_triggers;
+
         std::vector<command_t> commands;
     };
 
@@ -149,7 +150,7 @@ namespace randomizer::seed {
          * @param event The client event to trigger
          * @param force_outside_game True if this client event should be executed even when not in game (e.g. main menu or during initialization)
          */
-        void trigger(SeedClientEvent event, bool force_outside_game = false);
+        void trigger(SeedClientTrigger event, bool force_outside_game = false);
         void prevent_grants(const std::function<bool()>& callback) { m_prevent_grant_callbacks.push_back(callback); }
         void execute_command(std::size_t id);
 

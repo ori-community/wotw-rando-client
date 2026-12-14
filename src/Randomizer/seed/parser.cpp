@@ -81,32 +81,36 @@ namespace randomizer::seed {
 
             output->meta = std::get<SeedMetaData>(meta_data_result);
 
-            for (const auto& event: assembly.at("events")) {
-                const auto& trigger = event.at(0);
+            const auto triggers = assembly.at("triggers");
+
+            for (const auto& client_trigger_mapping: triggers.at("client").items()) {
+                const auto client_trigger = nlohmann::json(client_trigger_mapping.key()).get<SeedClientTrigger>();
+                const auto command_id = client_trigger_mapping.value().get<std::size_t>();
+
+                if (client_trigger == SeedClientTrigger::INVALID) {
+                    throw std::exception(std::format("Invalid ClientTrigger: {}", client_trigger_mapping.key()).c_str());
+                }
+
+                output->data.client_triggers[client_trigger] = command_id;
+            }
+
+            for (const auto& uber_state_trigger_mapping: triggers.at("uberState")) {
+                const auto& trigger = uber_state_trigger_mapping.at(0);
 
                 if (trigger.contains("Condition")) {
                     current_item = "Condition";
-                    auto& condition = output->data.triggers.emplace_back();
+                    auto& condition = output->data.uber_state_triggers.emplace_back();
                     condition.trigger = trigger.at("Condition").get<int>();
-                    condition.command_id = event.at(1).get<int>();
+                    condition.command_id = uber_state_trigger_mapping.at(1).get<int>();
 
-                } else if (trigger.contains("ClientEvent")) {
-                    current_item = "ClientEvent";
-                    auto seed_event = trigger.at("ClientEvent").get<SeedClientEvent>();
-                    if (seed_event == SeedClientEvent::INVALID) {
-                        current_item = trigger.at("ClientEvent").get<std::string>();
-                        throw std::exception("Invalid ClientEvent value");
-                    }
-
-                    output->data.events[seed_event].push_back(event.at(1).get<int>());
 
                 } else if (trigger.contains("Binding")) {
                     current_item = "Binding";
-                    auto& condition = output->data.triggers.emplace_back();
+                    auto& condition = output->data.uber_state_triggers.emplace_back();
                     const auto& binding = trigger.at("Binding");
                     const auto state = core::api::uber_states::UntypedUberState(binding.at(0).get<int>(), binding.at(1).get<int>());
                     condition.trigger = state;
-                    condition.command_id = event.at(1).get<int>();
+                    condition.command_id = uber_state_trigger_mapping.at(1).get<int>();
 
                 } else {
                     current_item = trigger.begin()->get<std::string>();

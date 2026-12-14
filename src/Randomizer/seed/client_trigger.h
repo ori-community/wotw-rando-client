@@ -3,7 +3,7 @@
 #include <nlohmann/json.hpp>
 
 namespace randomizer::seed {
-    enum class SeedClientEvent {
+    enum class SeedClientTrigger {
         INVALID,
         /// When Action::Binding1 is invoked
         Binding1,
@@ -36,19 +36,21 @@ namespace randomizer::seed {
     };
 
     NLOHMANN_JSON_SERIALIZE_ENUM(
-        SeedClientEvent,
+        SeedClientTrigger,
         {
-            {SeedClientEvent::INVALID,                    "INVALID"                   },
-            {SeedClientEvent::Binding1,                   "Binding1"                  },
-            {SeedClientEvent::Binding2,                   "Binding2"                  },
-            {SeedClientEvent::Binding3,                   "Binding3"                  },
-            {SeedClientEvent::Binding4,                   "Binding4"                  },
-            {SeedClientEvent::Binding5,                   "Binding5"                  },
-            {SeedClientEvent::ProgressMessage,            "ProgressMessage"           },
-            {SeedClientEvent::Tick,                       "Tick"                      },
-            {SeedClientEvent::Spawn,                      "Spawn"                     },
-            {SeedClientEvent::RespawnAfterDeath,          "RespawnAfterDeath"         },
-            {SeedClientEvent::SaveLoaded,                 "SaveLoaded"                },
+            {SeedClientTrigger::INVALID,                    "INVALID"                   },
+            {SeedClientTrigger::Binding1,                   "Binding1"                  },
+            {SeedClientTrigger::Binding2,                   "Binding2"                  },
+            {SeedClientTrigger::Binding3,                   "Binding3"                  },
+            {SeedClientTrigger::Binding4,                   "Binding4"                  },
+            {SeedClientTrigger::Binding5,                   "Binding5"                  },
+            {SeedClientTrigger::ProgressMessage,            "ProgressMessage"           },
+            {SeedClientTrigger::Tick,                       "Tick"                      },
+            {SeedClientTrigger::Spawn,                      "Spawn"                     },
+            {SeedClientTrigger::RespawnAfterDeath,          "RespawnAfterDeath"         },
+            {SeedClientTrigger::SaveLoaded,                 "SaveLoaded"                },
+            {SeedClientTrigger::SeedChanged,                "SeedChanged"               },
+            {SeedClientTrigger::Initialize,                 "Initialize"                },
         }
     );
 } // namespace randomizer::seed
