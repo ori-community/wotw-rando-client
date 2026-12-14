@@ -59,13 +59,9 @@
 #include <Randomizer/seed/instructions/message_timeout.h>
 #include <Randomizer/seed/instructions/shape_circle.h>
 #include <Randomizer/seed/instructions/shape_destroy.h>
-#include <Randomizer/seed/instructions/shape_enter_callback.h>
-#include <Randomizer/seed/instructions/shape_leave_callback.h>
 #include <Randomizer/seed/instructions/shape_rectangle.h>
 #include <Randomizer/seed/instructions/queued_message.h>
-#include <Randomizer/seed/instructions/queued_message_hidden_callback.h>
 #include <Randomizer/seed/instructions/queued_message_scoped_pickup_position.h>
-#include <Randomizer/seed/instructions/queued_message_shown_callback.h>
 #include <Randomizer/seed/instructions/reset_all_wheels.h>
 #include <Randomizer/seed/instructions/round.h>
 #include <Randomizer/seed/instructions/save.h>
@@ -83,7 +79,6 @@
 #include <Randomizer/seed/instructions/set_trial_hint.h>
 #include <Randomizer/seed/instructions/set_warp_icon_label.h>
 #include <Randomizer/seed/instructions/set_wheel_item_color.h>
-#include <Randomizer/seed/instructions/set_wheel_item_command.h>
 #include <Randomizer/seed/instructions/set_wheel_item_description.h>
 #include <Randomizer/seed/instructions/set_wheel_item_icon.h>
 #include <Randomizer/seed/instructions/set_wheel_item_name.h>
@@ -164,8 +159,6 @@ namespace randomizer::seed {
             register_instruction<BooleanToString>(factories);
             register_instruction<ShapeCircle>(factories);
             register_instruction<ShapeDestroy>(factories);
-            register_instruction<ShapeEnterCallback>(factories);
-            register_instruction<ShapeLeaveCallback>(factories);
             register_instruction<ShapeRectangle>(factories);
             register_instruction<CloseMenu>(factories);
             register_instruction<CloseWeaponWheel>(factories);
@@ -217,9 +210,7 @@ namespace randomizer::seed {
             register_instruction<MessageText>(factories);
             register_instruction<MessageTimeout>(factories);
             register_instruction<QueuedMessage>(factories);
-            register_instruction<QueuedMessageHiddenCallback>(factories);
             register_instruction<QueuedMessageScopedPickupPosition>(factories);
-            register_instruction<QueuedMessageShownCallback>(factories);
             register_instruction<ResetAllWheels>(factories);
             register_instruction<Round>(factories);
             register_instruction<Save>(factories);
@@ -237,7 +228,6 @@ namespace randomizer::seed {
             register_instruction<SetTrialHint>(factories);
             register_instruction<SetWarpIconLabel>(factories);
             register_instruction<SetWheelItemColor>(factories);
-            register_instruction<SetWheelItemCommand>(factories);
             register_instruction<SetWheelItemDescription>(factories);
             register_instruction<SetWheelItemIcon>(factories);
             register_instruction<SetWheelItemName>(factories);
@@ -362,7 +352,7 @@ namespace randomizer::seed {
 
     void SeedExecutionEnvironment::process_shapes() {
         std::vector<std::size_t> command_queue;
-        for (auto& shape: m_shapes | std::views::values) {
+        for (auto& [shape_id, shape]: m_shapes) {
             const auto player_is_inside = shape.is_inside(modloader::math::to_vec2(core::api::game::player::get_position()));
 
             if (player_is_inside == shape.player_was_inside_at_last_check) {
@@ -371,14 +361,12 @@ namespace randomizer::seed {
 
             shape.player_was_inside_at_last_check = player_is_inside;
 
-            if (player_is_inside) {
-                if (shape.on_enter_command_id.has_value()) {
-                    command_queue.push_back(*shape.on_enter_command_id);
-                }
-            } else {
-                if (shape.on_leave_command_id.has_value()) {
-                    command_queue.push_back(*shape.on_leave_command_id);
-                }
+            const auto command_id = player_is_inside
+                ? game_seed().shape_triggers().get_enter_command_id(shape_id)
+                : game_seed().shape_triggers().get_leave_command_id(shape_id);
+
+            if (command_id.has_value()) {
+                command_queue.push_back(*command_id);
             }
         }
 
@@ -457,34 +445,6 @@ namespace randomizer::seed {
         const auto queued_message = it->second;
         if (!queued_message.expired()) {
             fn(*queued_message.lock());
-        }
-    }
-
-    void SeedExecutionEnvironment::set_queued_message_box_hidden_callback(const std::size_t id, std::size_t callback_command_id) {
-        const auto it = m_queued_message_boxes.find(id);
-        if (it == m_queued_message_boxes.end()) {
-            return;
-        }
-
-        const auto queued_message = it->second;
-        if (!queued_message.expired()) {
-            queued_message.lock()->properties().on_hidden = [callback_command_id] {
-                game_seed().execute_command(callback_command_id);
-            };
-        }
-    }
-
-    void SeedExecutionEnvironment::set_queued_message_box_visible_callback(const std::size_t id, std::size_t callback_command_id) {
-        const auto it = m_queued_message_boxes.find(id);
-        if (it == m_queued_message_boxes.end()) {
-            return;
-        }
-
-        const auto queued_message = it->second;
-        if (!queued_message.expired()) {
-            queued_message.lock()->properties().on_shown = [callback_command_id] {
-                game_seed().execute_command(callback_command_id);
-            };
         }
     }
 

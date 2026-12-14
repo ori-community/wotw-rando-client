@@ -9,42 +9,94 @@
 
 
 namespace randomizer::seed {
+    std::optional<std::size_t> SeedData::ShapeTriggers::get_enter_command_id(std::size_t shape_id) const {
+        const auto it = commands_by_shape_id.find(shape_id);
+        if (it != commands_by_shape_id.end() && it->second.leave.has_value()) {
+            return *it->second.leave;
+        }
+        return std::nullopt;
+    }
+
+    std::optional<std::size_t> SeedData::ShapeTriggers::get_leave_command_id(std::size_t shape_id) const {
+        const auto it = commands_by_shape_id.find(shape_id);
+        if (it != commands_by_shape_id.end() && it->second.leave.has_value()) {
+            return *it->second.leave;
+        }
+        return std::nullopt;
+    }
+
+    void SeedData::ShapeTriggers::set_commands(std::size_t shape_id, const ShapeCommands& command_ids) {
+        commands_by_shape_id[shape_id] = command_ids;
+    }
+
+    std::optional<std::size_t> SeedData::WheelTriggers::get_ability_1_command_id(std::size_t wheel_id, features::wheel::WheelItemPosition item_position) const {
+        const auto it = commands_by_wheel_item.find({wheel_id, item_position});
+        if (it != commands_by_wheel_item.end() && it->second.ability_1.has_value()) {
+            return *it->second.ability_1;
+        }
+        return std::nullopt;
+    }
+
+    std::optional<std::size_t> SeedData::WheelTriggers::get_ability_2_command_id(std::size_t wheel_id, features::wheel::WheelItemPosition item_position) const {
+        const auto it = commands_by_wheel_item.find({wheel_id, item_position});
+        if (it != commands_by_wheel_item.end() && it->second.ability_2.has_value()) {
+            return *it->second.ability_2;
+        }
+        return std::nullopt;
+    }
+
+    std::optional<std::size_t> SeedData::WheelTriggers::get_ability_3_command_id(std::size_t wheel_id, features::wheel::WheelItemPosition item_position) const {
+        const auto it = commands_by_wheel_item.find({wheel_id, item_position});
+        if (it != commands_by_wheel_item.end() && it->second.ability_3.has_value()) {
+            return *it->second.ability_3;
+        }
+        return std::nullopt;
+    }
+
+    void SeedData::WheelTriggers::set_commands(std::size_t wheel_id, features::wheel::WheelItemPosition item_position, const WheelItemCommands& command_ids) {
+        commands_by_wheel_item[{wheel_id, item_position}] = command_ids;
+    }
+
     Seed::Seed() {
         register_slot(SaveMetaSlot::SeedEnvironment, SaveMetaSlotPersistence::None, m_environment);
     }
 
-    void Seed::read(const std::shared_ptr<SeedArchive>& seed_archive, const seed_parser parser, const bool show_message) {
-        m_seed_archive = seed_archive;
-        m_memory.clear();
+    void Seed::read(const std::shared_ptr<SeedArchive>& seed_archive, const seed_parser_fn_t& parser, const bool show_message) {
+        {
+            m_seed_archive = seed_archive;
+            m_memory.clear();
 
-        m_environment->reset_volatile_values();
-        const auto data = std::make_shared<SeedParseOutput>();
+            m_environment->reset_volatile_values();
+            auto [parser_error, meta, data] = parser(m_seed_archive);
 
-        if (!parser(m_seed_archive, data)) {
-            std::string error_message = "Failed to load seed";
-            if (!data->parser_error.empty()) {
-                error_message += ":\n" + data->parser_error;
+            if (parser_error.has_value()) {
+                std::string error_message = "Failed to load seed:\n";
+                error_message += *parser_error;
+
+                modloader::error("seed", error_message);
+                message_queue().enqueue({
+                    .text = core::Property(error_message),
+                    .time_left = 6.f,
+                }, true);
+
+                m_meta = std::nullopt;
+                m_data = SeedData();
+                return;
             }
 
-            modloader::error("seed", error_message);
-            message_queue().enqueue({
-                .text = core::Property<std::string>(error_message),
-                .time_left = 6.f,
-            }, true);
-            return;
+            m_meta = std::move(meta);
+            m_data = std::move(data);
         }
-
-        m_parse_output = data;
 
         // clang-format off
         {
             common::ScopedSetter _(m_is_reading_seed, true);
 
-            for (auto& condition: m_parse_output->data.uber_state_triggers) {
+            for (auto& condition: m_data.uber_state_triggers) {
                 condition.trigger | vx::match {
                     [&](const int& condition_command_id) {
                         auto builder = core::reactivity::watch_effect()
-                            .effect([&] {
+                            .effect([=, this] {
                                 execute_command(condition_command_id);
                             });
 
@@ -100,7 +152,7 @@ namespace randomizer::seed {
     }
 
     void Seed::show_tags_message(const std::string& prepend) const {
-        if (m_parse_output == nullptr) {
+        if (!m_meta.has_value()) {
             message_queue().enqueue({
                 .text = core::Property<std::string>("No seed loaded"),
                 .time_left = 3.f,
@@ -110,31 +162,31 @@ namespace randomizer::seed {
 
         std::string message = prepend;
 
-        if (m_parse_output->meta.slug.has_value()) {
+        if (m_meta->slug.has_value()) {
             if (!message.empty()) {
                 message += "\n";
             }
-            message += std::format("Slug: <hex_9ee2f7ff>{}</>", *m_parse_output->meta.slug);
+            message += std::format("Slug: <hex_9ee2f7ff>{}</>", *m_meta->slug);
         }
 
-        if (!m_parse_output->meta.tags.empty()) {
+        if (!m_meta->tags.empty()) {
             if (!message.empty()) {
                 message += "\n";
             }
 
             std::string tags_string = "Tags: ";
-            tags_string += m_parse_output->meta.tags | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>();
+            tags_string += m_meta->tags | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>();
             message += "<s_0.75><ls_0.8>" + tags_string + "</></>";
         }
 
         message_queue().enqueue({
-            .text = core::Property<std::string>(message),
+            .text = core::Property(message),
             .time_left = 5.f,
         }, true);
     }
 
     void Seed::execute_command(const std::size_t id) {
-        if (m_parse_output->data.commands.size() <= id) {
+        if (m_data.commands.size() <= id) {
             throw std::exception(std::format("Command ID {} out of bounds", id).c_str());
         }
 
@@ -146,7 +198,7 @@ namespace randomizer::seed {
             );
 
             message_queue().enqueue({
-                .text = core::Property<std::string>(error_message),
+                .text = core::Property(error_message),
                 .time_left = 5.f,
             }, true);
 
@@ -157,7 +209,7 @@ namespace randomizer::seed {
         ++m_command_stack_size;
         const auto _queued_message_pickup_position_scope = m_environment->scope_queued_message_pickup_position();
 
-        for (const auto& command: m_parse_output->data.commands.at(id)) {
+        for (const auto& command: m_data.commands.at(id)) {
             try {
                 ZoneScopedN("Instruction");
 
@@ -178,9 +230,13 @@ namespace randomizer::seed {
         --m_command_stack_size;
     }
 
-    void Seed::trigger(const SeedClientTrigger event, bool force_outside_game) {
-        if (m_parse_output == nullptr || !m_parse_output->data.client_triggers.contains(event)) {
-            // Lessen spam on seed debugger.
+    const SeedData::ShapeTriggers& Seed::shape_triggers() const { return m_data.shape_triggers; }
+    const SeedData::WheelTriggers& Seed::wheel_triggers() const { return m_data.wheel_triggers; }
+    const std::optional<SeedMetaData>& Seed::meta() const { return m_meta; }
+
+    void Seed::fire_client_trigger(const SeedClientTrigger event, bool force_outside_game) {
+        if (!m_data.client_triggers.contains(event)) {
+            // Reduce spam on seed debugger.
             return;
         }
 
@@ -190,14 +246,14 @@ namespace randomizer::seed {
             return;
         }
 
-        execute_command(m_parse_output->data.client_triggers.at(event));
+        execute_command(m_data.client_triggers.at(event));
 
         if (
             event == SeedClientTrigger::Spawn ||
             event == SeedClientTrigger::SaveLoaded ||
             event == SeedClientTrigger::SeedChanged
         ) {
-            trigger(SeedClientTrigger::Initialize, force_outside_game);
+            fire_client_trigger(SeedClientTrigger::Initialize, force_outside_game);
         }
     }
 
@@ -213,6 +269,10 @@ namespace randomizer::seed {
                 timer.value.set(timer.value.get<double>() + delta_time);
             }
         }
+    }
+
+    bool Seed::is_loaded() {
+        return m_meta.has_value();
     }
 
     nlohmann::json SaveSlotSeedMetaData::json_serialize() { return *this; }

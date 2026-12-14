@@ -56,23 +56,6 @@ namespace randomizer::features::wheel {
     }
 
     namespace {
-        struct CustomWheelEntry {
-            using wheel_action_fn = void (*)(CustomWheelEntry const& entry, app::SpellUIItem* item, WheelBind binding);
-
-            core::Property<std::string> name;
-            core::Property<std::string> description;
-            std::optional<core::api::graphics::textures::Texture::ptr_t> texture = std::nullopt;
-            app::Color color = {1.0f, 1.0f, 1.0f, 1.0f};
-            wheel_action_fn action = nullptr;
-            std::array<wheel_callback, 4> callbacks = {nullptr, nullptr, nullptr, nullptr};
-            bool enabled = true;
-        };
-
-        struct CustomWheel {
-            std::unordered_map<WheelItemPosition, CustomWheelEntry> entries;
-            bool sticky = false;
-        };
-
         std::optional<il2cpp::WeakGCRef<app::EquipmentRadialSelection>> radial_selection_ref = std::nullopt;
         std::optional<il2cpp::WeakGCRef<app::CleverMenuItemSelectionManager>> wheel_selection_manager_ref = std::nullopt;
 
@@ -81,25 +64,25 @@ namespace randomizer::features::wheel {
         bool is_about_to_show_a_menu_screen = false;
         bool is_force_hiding_wheel = false;
         int wheel_index = 0;
-        std::unordered_map<int, CustomWheel> wheels;
+        std::unordered_map<int, Wheel> wheels;
 
-        CustomWheelEntry* get_wheel_entry(const WheelItemPosition index) {
-            const auto it = wheels.find(wheel_index);
-            if (it == wheels.end()) {
+        WheelItem* get_wheel_item(const WheelItemPosition index) {
+            const auto wheel_it = wheels.find(wheel_index);
+            if (wheel_it == wheels.end()) {
                 return nullptr;
             }
 
-            const auto entry = it->second.entries.find(index);
-            if (entry == it->second.entries.end()) {
+            const auto item_id = wheel_it->second.items.find(index);
+            if (item_id == wheel_it->second.items.end()) {
                 return nullptr;
             }
 
-            return &entry->second;
+            return &item_id->second;
         }
 
-        CustomWheelEntry* get_wheel_entry(const app::EquipmentType__Enum type) {
+        WheelItem* get_wheel_item(const app::EquipmentType__Enum type) {
             const auto index = EquipmentRadialSelection::GetWheelIndex(type);
-            return get_wheel_entry(static_cast<WheelItemPosition>(index));
+            return get_wheel_item(static_cast<WheelItemPosition>(index));
         }
 
         bool dont_fade = false;
@@ -149,8 +132,41 @@ namespace randomizer::features::wheel {
             return next::MenuScreenManager::HideEquipmentWhell(this_ptr);
         }
 
+        void call_item_on_pressed_for_binding(
+            const int wheel,
+            const WheelItem& item,
+            app::SpellUIItem* spell_ui_item,
+            const WheelBind binding
+        ) {
+            const auto index = EquipmentRadialSelection::GetWheelIndex(spell_ui_item->fields.m_spell->fields.m_type);
+
+            std::optional<WheelItem::on_pressed_fn_t> on_pressed = std::nullopt;
+            switch (binding) {
+                case WheelBind::Ability1:
+                    on_pressed = item.on_ability_1_pressed;
+                    break;
+                case WheelBind::Ability2:
+                    on_pressed = item.on_ability_2_pressed;
+                    break;
+                case WheelBind::Ability3:
+                    on_pressed = item.on_ability_3_pressed;
+                    break;
+            }
+
+            if (!on_pressed.has_value()) {
+                return;
+            }
+
+            (*on_pressed)(wheel, static_cast<WheelItemPosition>(index), binding);
+
+            // Refresh things.
+            const auto equipment_wheel = types::EquipmentWheel::get_class()->static_fields->Instance;
+            EquipmentWheelUIDetails::UpdateContext(equipment_wheel->fields.EquipmentDetailsCanvas, false);
+            SpellUIItem::UpdateSpellIcon(spell_ui_item);
+        }
+
         bool can_show_custom_wheel() {
-            if (is_force_hiding_wheel || wheels.empty() || wheels[wheel_index].entries.empty()) {
+            if (is_force_hiding_wheel || wheels.empty() || wheels[wheel_index].items.empty()) {
                 return false;
             }
 
@@ -224,7 +240,7 @@ namespace randomizer::features::wheel {
                         break;
                 }
             } else {
-                if (wheels.empty() || wheels[wheel_index].entries.empty()) {
+                if (wheels.empty() || wheels[wheel_index].items.empty()) {
                     return;
                 }
 
@@ -239,7 +255,7 @@ namespace randomizer::features::wheel {
                             MenuScreenManager::HideEquipmentWhell(menu_screen_manager);
                         }
 
-                        if (!wheels[wheel_index].sticky) {
+                        if (!wheels[wheel_index].pinned) {
                             wheel_index = 0;
                         }
 
@@ -342,8 +358,8 @@ namespace randomizer::features::wheel {
         // Only used the first time you use the wheel.
         IL2CPP_INTERCEPT(bool, EquipmentWheel, HasElement, app::EquipmentType__Enum type) {
             if (custom_wheel_on) {
-                const auto* entry = get_wheel_entry(type);
-                return entry != nullptr && entry->enabled;
+                const auto* entry = get_wheel_item(type);
+                return entry != nullptr && entry->visible;
             }
 
             return next::EquipmentWheel::HasElement(type);
@@ -387,9 +403,9 @@ namespace randomizer::features::wheel {
                 auto* description_text_box = il2cpp::unity::get_component<app::TextBox>(this_ptr->fields.DescriptionGO, types::TextBox::get_class());
                 description_text_box->fields.maxHeight = 4.00000000;
 
-                const CustomWheelEntry* entry = nullptr;
+                const WheelItem* entry = nullptr;
                 if (this_ptr->fields.m_item != nullptr) {
-                    entry = get_wheel_entry(this_ptr->fields.m_item->fields.m_type);
+                    entry = get_wheel_item(this_ptr->fields.m_item->fields.m_type);
                 }
 
                 if (entry != nullptr) {
@@ -418,7 +434,7 @@ namespace randomizer::features::wheel {
         IL2CPP_INTERCEPT(void, SpellUIItem, UpdateSpellIcon, app::SpellUIItem* this_ptr) {
             auto* renderer = il2cpp::unity::get_component<app::Renderer>(this_ptr->fields.IconGO, types::Renderer::get_class());
             if (custom_wheel_on) {
-                CustomWheelEntry* entry = this_ptr->fields.m_spell != nullptr ? get_wheel_entry(this_ptr->fields.m_spell->fields.m_type) : nullptr;
+                WheelItem* entry = this_ptr->fields.m_spell != nullptr ? get_wheel_item(this_ptr->fields.m_spell->fields.m_type) : nullptr;
                 if (entry == nullptr) {
                     next::SpellUIItem::UpdateSpellIcon(this_ptr);
                     return;
@@ -465,11 +481,11 @@ namespace randomizer::features::wheel {
 
         IL2CPP_INTERCEPT(void, EquipmentWheel, OnPressButton, app::EquipmentWheel* this_ptr, app::SpellInventory_Binding__Enum binding) {
             if (custom_wheel_on) {
-                auto* item = EquipmentWheel::get_SelectedSpellUIItem(this_ptr);
-                if (item != nullptr && item->fields.m_spell != nullptr) {
-                    const auto* entry = get_wheel_entry(item->fields.m_spell->fields.m_type);
-                    if (entry != nullptr && entry->action != nullptr) {
-                        entry->action(*entry, item, native_binding_to_wheel_bind(binding));
+                auto* spell_ui_item = EquipmentWheel::get_SelectedSpellUIItem(this_ptr);
+                if (spell_ui_item != nullptr && spell_ui_item->fields.m_spell != nullptr) {
+                    const auto* item = get_wheel_item(spell_ui_item->fields.m_spell->fields.m_type);
+                    if (item != nullptr) {
+                        call_item_on_pressed_for_binding(wheel_index, *item, spell_ui_item, native_binding_to_wheel_bind(binding));
                     }
                 }
             } else {
@@ -492,24 +508,6 @@ namespace randomizer::features::wheel {
         //        }
         //    }
         //}
-
-        void binding_callback(CustomWheelEntry const& entry, app::SpellUIItem* item, WheelBind binding) {
-            const auto index = EquipmentRadialSelection::GetWheelIndex(item->fields.m_spell->fields.m_type);
-            const auto binding_callback = entry.callbacks[static_cast<int>(binding)];
-
-            if (binding_callback == nullptr) {
-                return;
-            }
-
-            binding_callback(wheel_index, static_cast<WheelItemPosition>(index), binding);
-
-            // Refresh things.
-            const auto wheel = types::EquipmentWheel::get_class()->static_fields->Instance;
-            EquipmentWheelUIDetails::UpdateContext(wheel->fields.EquipmentDetailsCanvas, false);
-            SpellUIItem::UpdateSpellIcon(item);
-        }
-
-        bool is_valid_wheel_index(const int wheel, const WheelItemPosition item) { return wheel >= 0 && static_cast<int>(item) >= 0 && static_cast<int>(item) < 12; }
 
         void select_closest(app::CleverMenuItemSelectionManager* manager, const app::Vector2& axis) {
             const auto magnitude = sqrtf(axis.x * axis.x + axis.y * axis.y);
@@ -584,106 +582,93 @@ namespace randomizer::features::wheel {
         }
     } // namespace
 
-    bool set_wheel_item_name(const int wheel, const WheelItemPosition item, std::string const& name) {
-        if (!is_valid_wheel_index(wheel, item)) {
-            warn("wheel", std::format("invalid wheel index [{}, {}] in command", wheel, static_cast<int>(item)));
-            return false;
-        }
-
-        wheels[wheel].entries[item].name.set(name);
-        refresh_wheel();
-        return true;
-    }
-
-    bool set_wheel_item_description(const int wheel, const WheelItemPosition item, std::string const& description) {
-        if (!is_valid_wheel_index(wheel, item)) {
-            warn("wheel", std::format("invalid wheel index [{}, {}] in command", wheel, static_cast<int>(item)));
-            return false;
-        }
-
-        wheels[wheel].entries[item].description.set(description);
-        refresh_wheel();
-        return true;
-    }
-
-    bool set_wheel_item_texture(int wheel, WheelItemPosition item, const std::optional<core::api::graphics::textures::TextureIdentifier>& texture) {
-        if (!is_valid_wheel_index(wheel, item)) {
-            warn("wheel", std::format("invalid wheel index [{}, {}] in command", wheel, static_cast<int>(item)));
-            return false;
-        }
-
-        auto& entry = wheels[wheel].entries[item];
-        if (!texture.has_value()) {
-            entry.texture = std::nullopt;
+    void WheelItem::set_texture(const std::optional<core::api::graphics::textures::TextureIdentifier>& texture_identifier) {
+        if (!texture_identifier.has_value()) {
+            texture = std::nullopt;
         } else {
-            entry.texture = texture->load(core::api::graphics::textures::UberShaderProperties().with_color(entry.color));
+            texture = texture_identifier->load(core::api::graphics::textures::UberShaderProperties().with_color(color));
         }
-
-        refresh_wheel();
-        return true;
     }
 
-    bool set_wheel_item_color(const int wheel, const WheelItemPosition item, int r, int g, int b, int a) {
-        if (!is_valid_wheel_index(wheel, item)) {
-            warn("wheel", std::format("invalid wheel index [{}, {}] in command", wheel, static_cast<int>(item)));
-            return false;
+    void WheelItem::set_color(const int r, const int g, const int b, const int a) {
+        color = app::Color{r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f};
+        if (texture.has_value()) {
+            texture = texture.value()->with_uber_shader_properties(core::api::graphics::textures::UberShaderProperties().with_color(color));
         }
-
-        if (r < 0 || 255 < r || g < 0 || 255 < g || b < 0 || 255 < b || a < 0 || 255 < a) {
-            warn("wheel", std::format("invalid color passed to wheel [{}, {}]: ({}, {}, {}, {})", wheel, static_cast<int>(item), r, g, b, a));
-            r = std::max(std::min(r, 255), 0);
-            g = std::max(std::min(g, 255), 0);
-            b = std::max(std::min(b, 255), 0);
-            a = std::max(std::min(a, 255), 0);
-        }
-
-        auto& entry = wheels[wheel].entries[item];
-        entry.color = app::Color{r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f};
-        if (entry.texture.has_value()) {
-            entry.texture = entry.texture.value()->with_uber_shader_properties(core::api::graphics::textures::UberShaderProperties().with_color(entry.color));
-        }
-
-        refresh_wheel();
-        return true;
     }
 
-    bool set_wheel_item_enabled(const int wheel, const WheelItemPosition item, const bool enabled) {
-        if (!is_valid_wheel_index(wheel, item)) {
-            warn("wheel", std::format("invalid wheel index [{}, {}] in command", wheel, static_cast<int>(item)));
-            return false;
-        }
+    void add_or_modify_wheel_from_seed(int wheel, const std::function<void(Wheel& wheel)>& fn) {
+        const auto wheel_it = wheels.find(wheel);
+        if (wheel_it != wheels.end()) {
+            if (wheel_it->second.locked) {
+                warn("wheel", std::format("Tried to access locked wheel {}", wheel_it->first));
+                return;
+            }
 
-        wheels[wheel].entries[item].enabled = enabled;
-        refresh_wheel();
-        return true;
+            fn(wheel_it->second);
+        } else {
+            fn(wheels[wheel]);
+        }
     }
 
-    bool set_wheel_item_callback(
-        const int wheel,
-        const WheelItemPosition item,
-        const WheelBind binding,
-        const wheel_callback& callback
-    ) {
-        if (!is_valid_wheel_index(wheel, item)) {
-            warn("wheel", std::format("invalid wheel index [{}, {}] in command", wheel, static_cast<int>(item)));
-            return false;
-        }
-
-        auto& entry = wheels[wheel].entries[item];
-        entry.action = binding_callback;
-        entry.callbacks[static_cast<int>(binding)] = callback;
-        return true;
+    void add_or_modify_wheel_item(const int wheel, const WheelItemPosition item, const std::function<void(WheelItem& item)>& fn) {
+        fn(wheels[wheel].items[item]);
+        refresh_wheel();
     }
 
-    bool clear_wheel_item(const int wheel, const WheelItemPosition item) {
-        if (!is_valid_wheel_index(wheel, item)) {
-            warn("wheel", std::format("invalid wheel index [{}, {}] in command", wheel, static_cast<int>(item)));
-            return false;
+    void add_or_modify_wheel_item_from_seed(int wheel_id, WheelItemPosition position, const std::function<void(WheelItem& item)>& fn) {
+        add_or_modify_wheel_from_seed(wheel_id, [&](auto& wheel) {
+            const auto item_it = wheel.items.find(position);
+            if (item_it != wheel.items.end()) {
+                if (item_it->second.locked) {
+                    warn("wheel", std::format("Tried to access locked wheel item {} in wheel {}", magic_enum::enum_name(position), wheel_id));
+                    return;
+                }
+
+                fn(item_it->second);
+            } else {
+                auto& item = wheel.items[position];
+
+                // Callbacks on items created by the seed call the triggers defined by the seed
+                item.on_ability_1_pressed = [=](auto, auto, auto) {
+                    const auto command_id = game_seed().wheel_triggers().get_ability_1_command_id(wheel_id, position);
+                    if (command_id.has_value()) {
+                        game_seed().execute_command(*command_id);
+                    }
+                };
+                item.on_ability_2_pressed = [=](auto, auto, auto) {
+                    const auto command_id = game_seed().wheel_triggers().get_ability_2_command_id(wheel_id, position);
+                    if (command_id.has_value()) {
+                        game_seed().execute_command(*command_id);
+                    }
+                };
+                item.on_ability_3_pressed = [=](auto, auto, auto) {
+                    const auto command_id = game_seed().wheel_triggers().get_ability_3_command_id(wheel_id, position);
+                    if (command_id.has_value()) {
+                        game_seed().execute_command(*command_id);
+                    }
+                };
+
+                fn(item);
+            }
+
+            refresh_wheel();
+        });
+    }
+
+    void remove_wheel_item(const int wheel, const WheelItemPosition item) {
+        const auto wheel_it = wheels.find(wheel);
+        if (wheel_it == wheels.end()) {
+            warn("wheel", std::format("Tried to remove item from wheel {} but no such wheel exists", wheel));
+            return;
         }
 
-        wheels[wheel].entries.erase(item);
-        refresh_wheel();
-        return true;
+        const auto item_it = wheel_it->second.items.find(item);
+        if (item_it == wheel_it->second.items.end()) {
+            warn("wheel", std::format("Tried to remove item {} from wheel {} but no such wheel exists", magic_enum::enum_name(item), wheel));
+        }
+
+        wheel_it->second.items.erase(item_it);
     }
 
     void refresh_wheel() {
@@ -716,7 +701,7 @@ namespace randomizer::features::wheel {
         return true;
     }
 
-    void set_wheel_sticky(const int wheel, const bool value) { wheels[wheel].sticky = value; }
+    void set_wheel_sticky(const int wheel, const bool value) { wheels[wheel].pinned = value; }
 
     void set_wheel_behavior(const int behavior) { wheel_behavior = static_cast<WheelBehavior>(behavior); }
 

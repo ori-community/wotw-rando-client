@@ -1,7 +1,8 @@
 #pragma once
 
-#include <Modloader/il2cpp_helpers.h>
+#include <Core/utils/byte_stream.h>
 #include <Modloader/app/structs/Texture2D.h>
+#include <Modloader/il2cpp_helpers.h>
 #include <libzippp.h>
 #include <nlohmann/json.hpp>
 
@@ -22,7 +23,9 @@ namespace randomizer::seed {
 
 private:
     std::optional<std::string> read_text_file_from_archive(const std::string& file_name) const;
+    std::optional<std::vector<std::byte>> read_binary_file_from_archive(const std::string& file_name) const;
     std::optional<nlohmann::json> read_json_file_from_archive(const std::string& file_name) const;
+    std::optional<nlohmann::json> read_cbor_file_from_archive(const std::string& file_name) const;
 
     std::vector<std::byte> m_archive_data;
     libzippp::ZipArchive* m_archive;

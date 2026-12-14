@@ -99,16 +99,11 @@ namespace randomizer::seed {
         using form_t = std::variant<RectangleForm, CircleForm>;
 
         form_t form;
-
-        std::optional<std::size_t> on_enter_command_id = std::nullopt;
-        std::optional<std::size_t> on_leave_command_id = std::nullopt;
         bool player_was_inside_at_last_check = false;
 
         NLOHMANN_DEFINE_TYPE_INTRUSIVE(
             SeedShape,
             form,
-            on_enter_command_id,
-            on_leave_command_id,
             player_was_inside_at_last_check
         );
 
@@ -271,18 +266,6 @@ namespace randomizer::seed {
          * Does nothing if a queued message box with the given ID does not exist.
          */
         void modify_queued_message_box(std::size_t id, const std::function<void(randomizer::messages::QueuedMessage&)>& fn);
-
-        /**
-         * Sets the hidden callback of a queued message box to a command specified by its command ID.
-         * Does nothing if no queued message box with the given ID exists.
-         */
-        void set_queued_message_box_hidden_callback(std::size_t id, std::size_t callback_command_id);
-
-        /**
-         * Sets the hidden callback of a queued message box to a command specified by its command ID.
-         * Does nothing if no queued message box with the given ID exists.
-         */
-        void set_queued_message_box_visible_callback(std::size_t id, std::size_t callback_command_id);
 
         /**
          * Erase a free message box.

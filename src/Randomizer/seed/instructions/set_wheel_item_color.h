@@ -12,7 +12,9 @@ INSTRUCTION(SetWheelItemColor)
     features::wheel::WheelItemPosition position;
 
     void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
-        set_wheel_item_color(wheel, position, memory.heap.get<int>(0), memory.heap.get<int>(1), memory.heap.get<int>(2), memory.heap.get<int>(3));
+        features::wheel::add_or_modify_wheel_item_from_seed(wheel, position, [&](auto& item) {
+            item.set_color(memory.heap.get<int>(0), memory.heap.get<int>(1), memory.heap.get<int>(2), memory.heap.get<int>(3));
+        });
     }
 
     [[nodiscard]] std::string to_string(const Seed& seed, const memory::SeedMemory& memory) override {

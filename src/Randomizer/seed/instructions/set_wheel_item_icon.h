@@ -14,7 +14,9 @@ INSTRUCTION(SetWheelItemIcon)
     core::api::graphics::textures::TextureIdentifier icon;
 
     void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
-        set_wheel_item_texture(wheel, position, icon);
+        features::wheel::add_or_modify_wheel_item_from_seed(wheel, position, [&](auto& item) {
+            item.set_texture(icon);
+        });
     }
 
     [[nodiscard]] std::string to_string(const Seed& seed, const memory::SeedMemory& memory) override {

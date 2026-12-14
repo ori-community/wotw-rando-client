@@ -1,4 +1,3 @@
-#include <Common/json/optional.h>
 #include <Core/utils/json_serializers.h>
 #include <Randomizer/randomizer.h>
 #include <Randomizer/seed/archive.h>
@@ -61,8 +60,10 @@ namespace randomizer::seed {
         return data;
     }
 
-    bool parse(const std::shared_ptr<SeedArchive>& archive, const std::shared_ptr<SeedParseOutput>& output) {
+    SeedParseOutput parse(const std::shared_ptr<SeedArchive>& archive) {
         std::string current_item;
+
+        SeedParseOutput output;
 
         try {
             const auto maybe_assembly = archive->get_assembly();
@@ -79,7 +80,7 @@ namespace randomizer::seed {
                 throw std::exception(std::format("Failed to parse seed metadata: {}", magic_enum::enum_name(std::get<ParserError>(meta_data_result))).c_str());
             }
 
-            output->meta = std::get<SeedMetaData>(meta_data_result);
+            output.meta = std::get<SeedMetaData>(meta_data_result);
 
             const auto triggers = assembly.at("triggers");
 
@@ -91,7 +92,23 @@ namespace randomizer::seed {
                     throw std::exception(std::format("Invalid ClientTrigger: {}", client_trigger_mapping.key()).c_str());
                 }
 
-                output->data.client_triggers[client_trigger] = command_id;
+                output.data.client_triggers[client_trigger] = command_id;
+            }
+
+            using shape_triggers_t = std::unordered_map<std::string, SeedData::ShapeTriggers::ShapeCommands>;
+            for (const auto& [shape_id_string, command_ids]: triggers.at("shape").get<shape_triggers_t>()) {
+                output.data.shape_triggers.set_commands(std::stoll(shape_id_string), command_ids);
+            }
+
+            using wheel_triggers_t = std::unordered_map<std::string, std::unordered_map<std::string, SeedData::WheelTriggers::WheelItemCommands>>;
+            for (const auto& [wheel_id_string, wheel_item_mappings]: triggers.at("wheel").get<wheel_triggers_t>()) {
+                for (const auto& [position_string, command_ids] : wheel_item_mappings) {
+                    output.data.wheel_triggers.set_commands(
+                        std::stoll(wheel_id_string),
+                        static_cast<features::wheel::WheelItemPosition>(std::stoll(position_string)),
+                        command_ids
+                    );
+                }
             }
 
             for (const auto& uber_state_trigger_mapping: triggers.at("uberState")) {
@@ -99,18 +116,18 @@ namespace randomizer::seed {
 
                 if (trigger.contains("Condition")) {
                     current_item = "Condition";
-                    auto& condition = output->data.uber_state_triggers.emplace_back();
-                    condition.trigger = trigger.at("Condition").get<int>();
-                    condition.command_id = uber_state_trigger_mapping.at(1).get<int>();
+                    auto& condition = output.data.uber_state_triggers.emplace_back();
+                    condition.trigger = trigger.at("Condition").get<std::size_t>();
+                    condition.command_id = uber_state_trigger_mapping.at(1).get<std::size_t>();
 
 
                 } else if (trigger.contains("Binding")) {
                     current_item = "Binding";
-                    auto& condition = output->data.uber_state_triggers.emplace_back();
+                    auto& condition = output.data.uber_state_triggers.emplace_back();
                     const auto& binding = trigger.at("Binding");
                     const auto state = core::api::uber_states::UntypedUberState(binding.at(0).get<int>(), binding.at(1).get<int>());
                     condition.trigger = state;
-                    condition.command_id = uber_state_trigger_mapping.at(1).get<int>();
+                    condition.command_id = uber_state_trigger_mapping.at(1).get<std::size_t>();
 
                 } else {
                     current_item = trigger.begin()->get<std::string>();
@@ -119,7 +136,7 @@ namespace randomizer::seed {
             }
 
             for (const auto& command_entry: assembly.at("commandLookup")) {
-                auto& command = output->data.commands.emplace_back();
+                auto& command = output.data.commands.emplace_back();
                 for (const auto& instruction_entry: command_entry) {
                     current_item = instruction_entry.is_string() ? instruction_entry.get<std::string>() : instruction_entry.begin().key();
                     auto instruction = create_instruction(instruction_entry);
@@ -129,10 +146,13 @@ namespace randomizer::seed {
                 }
             }
         } catch (const std::exception& e) {
-            output->parser_error = std::format("{}: {}", current_item, e.what());
-            return false;
+            if (current_item.empty()) {
+                output.parser_error = e.what();
+            } else {
+                output.parser_error = std::format("{}: {}", current_item, e.what());
+            }
         }
 
-        return true;
+        return output;
     }
 } // namespace randomizer::seed::modern_parser

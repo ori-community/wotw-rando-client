@@ -12,7 +12,9 @@ INSTRUCTION(SetWheelItemName)
     features::wheel::WheelItemPosition position;
 
     void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
-        set_wheel_item_name(wheel, position, memory.heap.get<std::string>(0));
+        features::wheel::add_or_modify_wheel_item_from_seed(wheel, position, [&](auto& item) {
+            item.name.set(memory.heap.get<std::string>(0));
+        });
     }
 
     [[nodiscard]] std::string to_string(const Seed& seed, const memory::SeedMemory& memory) override {

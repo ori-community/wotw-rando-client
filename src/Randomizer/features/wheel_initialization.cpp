@@ -20,24 +20,29 @@ namespace randomizer::features::wheel {
         auto& game_finished_state = core::uber_states::state<"gameStateGroup", "gameFinished">();
         auto& enable_spoiler_filter_state = uber_states::state<"map", "spoilerFilterAvailable">();
 
-        void initialize_item(int wheel, WheelItemPosition position, const std::string& name, const std::string& desc, const core::api::graphics::textures::TextureIdentifier& texture_identifier, const wheel_callback& callback) {
-            set_wheel_item_name(wheel, position, name);
-            set_wheel_item_description(wheel, position, desc);
-            set_wheel_item_texture(wheel, position, texture_identifier);
-            set_wheel_item_color(wheel, position, 255, 255, 255, 255);
-            set_wheel_item_callback(wheel, position, WheelBind::Ability1, callback);
-            set_wheel_item_callback(wheel, position, WheelBind::Ability2, callback);
-            set_wheel_item_callback(wheel, position, WheelBind::Ability3, callback);
+        void initialize_internal_wheel_item(int wheel, WheelItemPosition position, const std::string& name, const std::string& description, const core::api::graphics::textures::TextureIdentifier& texture_identifier, const WheelItem::on_pressed_fn_t& on_pressed) {
+            add_or_modify_wheel_item(wheel, position, [&](auto& item) {
+                item.name.set(name);
+                item.description.set(description);
+                item.set_texture(texture_identifier);
+                item.on_ability_1_pressed = on_pressed;
+                item.on_ability_2_pressed = on_pressed;
+                item.on_ability_3_pressed = on_pressed;
+                item.locked = true;
+            });
         }
     }
 
-    void initialize_default_wheel() {
-        initialize_item(0, WheelItemPosition::Bottom, "Randomizer Actions", "Randomizer actions that are always available", core::api::graphics::textures::TextureIdentifier::file("icons/wheel/menu.blue.png"), [](auto, auto, auto) {
-            set_wheel_item_enabled(9000, WheelItemPosition::Bottom, core::settings::developer_mode() || core::api::game::debug_menu::was_debug_active_this_session());
+    void initialize_internal_wheel_items() {
+        initialize_internal_wheel_item(0, WheelItemPosition::Bottom, "Randomizer Actions", "Randomizer actions that are always available", core::api::graphics::textures::TextureIdentifier::file("icons/wheel/menu.blue.png"), [](auto, auto, auto) {
+            add_or_modify_wheel_item(9000, WheelItemPosition::Bottom, [&](auto& item) {
+                item.visible = core::settings::developer_mode() || core::api::game::debug_menu::was_debug_active_this_session();
+            });
+
             set_active_wheel(9000);
         });
 
-        initialize_item(
+        initialize_internal_wheel_item(
             9000,
             WheelItemPosition::Left,
             "Show recent pickups",
@@ -45,7 +50,7 @@ namespace randomizer::features::wheel {
             core::api::graphics::textures::TextureIdentifier::file("icons/wheel/show_last_pickup.blue.png"),
             [](auto, auto, auto) { recent_messages_view().show(); }
         );
-        initialize_item(
+        initialize_internal_wheel_item(
             9000,
             WheelItemPosition::LeftTop,
             "Seed Tags",
@@ -53,7 +58,7 @@ namespace randomizer::features::wheel {
             core::api::graphics::textures::TextureIdentifier::file("icons/wheel/tags.blue.png"),
             [](auto, auto, auto) { input::trigger_action(Action::ShowSeedTags); }
         );
-        initialize_item(
+        initialize_internal_wheel_item(
             9000,
             WheelItemPosition::TopLeft,
             "Warp to credits",
@@ -72,7 +77,7 @@ namespace randomizer::features::wheel {
                 }
             }
         );
-        initialize_item(
+        initialize_internal_wheel_item(
             9000,
             WheelItemPosition::Top,
             "Toggle keystones",
@@ -87,7 +92,7 @@ namespace randomizer::features::wheel {
                 true
             );
         });
-        initialize_item(
+        initialize_internal_wheel_item(
             9000,
             WheelItemPosition::TopRight,
             "Toggle cursor lock",
@@ -105,7 +110,7 @@ namespace randomizer::features::wheel {
                 );
             }
         );
-        initialize_item(
+        initialize_internal_wheel_item(
             9000,
             WheelItemPosition::RightTop,
             "Toggle autoaim",
@@ -120,7 +125,7 @@ namespace randomizer::features::wheel {
                 true
             );
         });
-        initialize_item(
+        initialize_internal_wheel_item(
             9000,
             WheelItemPosition::Right,
             "Toggle minimap",
@@ -131,12 +136,12 @@ namespace randomizer::features::wheel {
         });
 
         if (randomizer::get_multiverse_id().has_value()) {
-            initialize_item(9000, WheelItemPosition::RightBottom, "Reconnect", "Reconnect to the server", core::api::graphics::textures::TextureIdentifier::file("icons/wheel/reload_seed.blue.png"), [](auto, auto, auto) {
+            initialize_internal_wheel_item(9000, WheelItemPosition::RightBottom, "Reconnect", "Reconnect to the server", core::api::graphics::textures::TextureIdentifier::file("icons/wheel/reload_seed.blue.png"), [](auto, auto, auto) {
                 randomizer::server_reconnect_current_multiverse();
             });
         }
 
-        initialize_item(
+        initialize_internal_wheel_item(
             9000,
             WheelItemPosition::Bottom,
             "Developer Tools",
@@ -147,7 +152,7 @@ namespace randomizer::features::wheel {
             }
         );
 
-        initialize_item(
+        initialize_internal_wheel_item(
             9001,
             WheelItemPosition::LeftTop,
             "Toggle debug",
@@ -155,7 +160,7 @@ namespace randomizer::features::wheel {
             core::api::graphics::textures::TextureIdentifier::file("icons/wheel/toggle_debug.blue.png"),
             [](auto, auto, auto) { input::trigger_action(Action::ToggleDebug); }
         );
-        initialize_item(
+        initialize_internal_wheel_item(
             9001,
             WheelItemPosition::TopLeft,
             "Player coordinates",
@@ -201,7 +206,7 @@ namespace randomizer::features::wheel {
                 }
             }
         );
-        initialize_item(
+        initialize_internal_wheel_item(
             9001,
             WheelItemPosition::Top,
             "Unlock spoilers",
@@ -224,7 +229,7 @@ namespace randomizer::features::wheel {
             );
             map::filter::current_map_filter().set(map::filter::MapFilter::Spoiler);
         });
-        initialize_item(
+        initialize_internal_wheel_item(
             9001,
             WheelItemPosition::TopRight,
             "Force Exit",
@@ -232,7 +237,7 @@ namespace randomizer::features::wheel {
             core::api::graphics::textures::TextureIdentifier::file("icons/wheel/force_exit.blue.png"),
             [](auto, auto, auto) { modloader::win::common::force_exit(0); }
         );
-        initialize_item(
+        initialize_internal_wheel_item(
             9001,
             WheelItemPosition::RightTop,
             "Clear messages",
@@ -249,6 +254,6 @@ namespace randomizer::features::wheel {
             }
         );
 
-        initialize_item(9001, WheelItemPosition::Bottom, "Back", "", core::api::graphics::textures::TextureIdentifier::file("icons/wheel/back.blue.png"), [](auto, auto, auto) { set_active_wheel(9000); });
+        initialize_internal_wheel_item(9001, WheelItemPosition::Bottom, "Back", "", core::api::graphics::textures::TextureIdentifier::file("icons/wheel/back.blue.png"), [](auto, auto, auto) { set_active_wheel(9000); });
     }
 } // namespace randomizer::features::wheel

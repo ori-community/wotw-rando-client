@@ -12,7 +12,7 @@ INSTRUCTION(DestroyWheelItem)
     features::wheel::WheelItemPosition position;
 
     void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
-        clear_wheel_item(wheel, position);
+        remove_wheel_item(wheel, position);
     }
 
     [[nodiscard]] std::string to_string(const Seed& seed, const memory::SeedMemory& memory) override {

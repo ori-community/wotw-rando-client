@@ -43,6 +43,11 @@ namespace core::reactivity {
                 after_effect_fn();
             }
         }
+
+        ReactiveEffect(const ReactiveEffect& other) = delete;
+        ReactiveEffect(ReactiveEffect&& other) noexcept = delete;
+        ReactiveEffect& operator=(const ReactiveEffect& other) = delete;
+        ReactiveEffect& operator=(ReactiveEffect&& other) noexcept = delete;
     };
 
     namespace builder {

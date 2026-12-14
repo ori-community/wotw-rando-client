@@ -10,5 +10,5 @@ namespace randomizer::seed {
     };
 
     std::variant<SeedMetaData, ParserError> parse_meta_data(const std::shared_ptr<SeedArchive>& path);
-    bool parse(const std::shared_ptr<SeedArchive>& content, const std::shared_ptr<SeedParseOutput>& output);
+    SeedParseOutput parse(const std::shared_ptr<SeedArchive>& content);
 } // namespace randomizer::seed::modern_parser

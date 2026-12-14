@@ -74,7 +74,7 @@ namespace randomizer {
             seedgen_service().set_seedgen_info(seed_archive_save_data->seed_archive->get_seedgen_info());
             multiplayer_universe_instance.uber_state_handler().clear_unsyncables();
             features::wheel::clear_wheels();
-            features::wheel::initialize_default_wheel();
+            features::wheel::initialize_internal_wheel_items();
         });
 
         [[maybe_unused]]
@@ -97,14 +97,14 @@ namespace randomizer {
             recent_messages_view().clear_messages();
 
             core::api::game::player::set_position(
-                modloader::math::to_vec3(game_seed().parser_output().transform([](auto output) {
-                    return output.get().meta.spawn;
+                modloader::math::to_vec3(game_seed().meta().transform([](auto& meta) {
+                    return meta.spawn;
                 }).value_or(seed::SeedMetaData().spawn)),
                 false
             );
 
-            game_seed().trigger(seed::SeedClientTrigger::SaveLoaded, true);
-            game_seed().trigger(seed::SeedClientTrigger::Spawn, true);
+            game_seed().fire_client_trigger(seed::SeedClientTrigger::SaveLoaded, true);
+            game_seed().fire_client_trigger(seed::SeedClientTrigger::Spawn, true);
         });
 
         [[maybe_unused]]
@@ -128,7 +128,7 @@ namespace randomizer {
         auto on_fixed_update = core::api::game::event_bus().on<core::api::game::events::FixedUpdate>([](auto) {
             const float delta_time = core::api::game::fixed_delta_time();
 
-            game_seed().trigger(seed::SeedClientTrigger::Tick);
+            game_seed().fire_client_trigger(seed::SeedClientTrigger::Tick);
             game_seed().process_timers(delta_time);
         });
 
@@ -141,12 +141,12 @@ namespace randomizer {
 
         [[maybe_unused]]
         auto on_restore_checkpoint = core::api::game::event_bus().on<core::api::game::events::RestoredCheckpoint>([](auto) {
-            randomizer_seed.trigger(seed::SeedClientTrigger::SaveLoaded);
+            randomizer_seed.fire_client_trigger(seed::SeedClientTrigger::SaveLoaded);
         });
 
         [[maybe_unused]]
         auto on_respawned = core::api::game::event_bus().on<core::api::game::events::RespawnedAfterDeath>([](auto) {
-            randomizer_seed.trigger(seed::SeedClientTrigger::RespawnAfterDeath);
+            randomizer_seed.fire_client_trigger(seed::SeedClientTrigger::RespawnAfterDeath);
         });
 
         [[maybe_unused]]
@@ -233,7 +233,7 @@ namespace randomizer {
             case seed::SourceStatus::Ready:
                 seed_archive_save_data->seed_archive = *seed_archive;
                 randomizer_seed.read(seed_archive_save_data->seed_archive, seed::parse, true);
-                game_seed().trigger(seed::SeedClientTrigger::SeedChanged, true);
+                game_seed().fire_client_trigger(seed::SeedClientTrigger::SeedChanged, true);
                 break;
             case seed::SourceStatus::Loading:
                 message_queue().enqueue({

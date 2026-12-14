@@ -38,6 +38,27 @@ namespace randomizer::seed {
         return entry.readAsText();
     }
 
+    std::optional<std::vector<std::byte>> SeedArchive::read_binary_file_from_archive(const std::string& file_name) const {
+        m_archive->open();
+
+        if (!m_archive->isOpen()) {
+            throw std::runtime_error("Failed to open seed archive");
+        }
+
+        const auto entry = m_archive->getEntry(file_name);
+
+        if (entry.isNull()) {
+            return std::nullopt;
+        }
+
+        const auto data = static_cast<std::byte*>(entry.readAsBinary());
+        const auto data_length = entry.getSize();
+        const auto buffer = std::vector<std::byte>({data, data + sizeof(std::byte) * data_length});
+        delete[] data;
+
+        return buffer;
+    }
+
     std::optional<nlohmann::json> SeedArchive::read_json_file_from_archive(const std::string& file_name) const {
         const auto text = read_text_file_from_archive(file_name);
 
@@ -48,7 +69,19 @@ namespace randomizer::seed {
         return nlohmann::json::parse(*text);
     }
 
+
+    std::optional<nlohmann::json> SeedArchive::read_cbor_file_from_archive(const std::string& file_name) const {
+        const auto data = read_binary_file_from_archive(file_name);
+
+        if (!data.has_value()) {
+            return std::nullopt;
+        }
+
+        return nlohmann::json::from_cbor(*data);
+    }
+
     std::optional<nlohmann::json> SeedArchive::get_assembly() const {
+        // return read_cbor_file_from_archive("assembly.cbor");
         return read_json_file_from_archive("assembly.json");
     }
 
@@ -91,13 +124,15 @@ namespace randomizer::seed {
             return std::nullopt;
         }
 
-        const auto data = archive_entry.readAsBinary();
+        const auto data = static_cast<std::uint8_t*>(archive_entry.readAsBinary());
         const auto data_length = archive_entry.getSize();
 
         const auto bytes_array = types::Byte::create_array(data_length);
-        for (int i = 0; i < data_length; ++i) {
+        for (auto i = 0; i < data_length; ++i) {
             bytes_array->vector[i] = static_cast<uint8_t*>(data)[i];
         }
+
+        delete[] data;
 
         const auto texture = types::Texture2D::create();
         UnityEngine::Texture2D::ctor_4(texture, 1, 1, app::TextureFormat__Enum::RGBA32, true, false);

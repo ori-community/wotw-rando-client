@@ -362,8 +362,8 @@ namespace randomizer::game {
                 core::api::scenes::force_load_scene(scene_name, true, false);
             }
 
-            teleportation::teleport_instantly(math::to_vec3(game_seed().parser_output().transform([](auto output) {
-                return output.get().meta.spawn;
+            teleportation::teleport_instantly(math::to_vec3(game_seed().meta().transform([](auto& meta) {
+                return meta.spawn;
             }).value_or(seed::SeedMetaData().spawn)));
 
             core::api::game::player::sein()->fields.PlatformBehaviour->fields.PlatformMovement->fields.Enabled = false;

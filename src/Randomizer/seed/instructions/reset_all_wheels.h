@@ -5,7 +5,7 @@
 INSTRUCTION(ResetAllWheels)
     void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
         features::wheel::clear_wheels();
-        features::wheel::initialize_default_wheel();
+        features::wheel::initialize_internal_wheel_items();
     }
 
     [[nodiscard]] std::string to_string(const Seed& seed, const memory::SeedMemory& memory) override {
