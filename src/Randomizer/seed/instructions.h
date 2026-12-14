@@ -38,7 +38,7 @@ namespace randomizer::seed {
     void to_json(nlohmann::json& j, const SeedTimer& timer);
     void from_json(const nlohmann::json& j, SeedTimer& timer);
 
-    struct SeedPositionTrigger {
+    struct SeedShape {
         struct Shape {
             virtual ~Shape() = default;
             [[nodiscard]] virtual bool is_inside(const app::Vector2& point) const = 0;
@@ -98,7 +98,7 @@ namespace randomizer::seed {
         bool player_was_inside_at_last_check = false;
 
         NLOHMANN_DEFINE_TYPE_INTRUSIVE(
-            SeedPositionTrigger,
+            SeedShape,
             shape,
             on_enter_command_id,
             on_leave_command_id,
@@ -209,7 +209,7 @@ namespace randomizer::seed {
          * Processes box triggers. Should be called after changing Ori's
          * position (e.g. teleporting), at least once per frame.
          */
-        void process_position_triggers();
+        void process_shapes();
 
         /**
          * Clear free message boxes. This should only be used for testing/debug purposes and
@@ -309,24 +309,24 @@ namespace randomizer::seed {
         /**
          * Adds or sets a position trigger
          */
-        void set_position_trigger(std::size_t id, const SeedPositionTrigger& position_trigger);
+        void set_shape(std::size_t id, const SeedShape& shape);
 
         /**
          * Calls a lambda with a reference to a position trigger to be able to make modifications to it (e.g. changing the shape).
          * Does nothing if a position trigger with the given ID does not exist.
          */
-        void modify_position_trigger(std::size_t id, const std::function<void(SeedPositionTrigger&)>& fn);
+        void modify_shape(std::size_t id, const std::function<void(SeedShape&)>& fn);
 
         /**
          * Returns a reference to a position trigger with the given ID, or nullopt if no trigger with
          * that ID exists.
          */
-        std::optional<std::reference_wrapper<SeedPositionTrigger>> get_position_trigger(std::size_t id);
+        std::optional<std::reference_wrapper<SeedShape>> get_shape(std::size_t id);
 
         /**
          * Destroys a position trigger.
          */
-        void destroy_position_trigger(std::size_t id);
+        void destroy_shape(std::size_t id);
 
         /**
          * When the returned droppable is dropped, it sets the queued message pickup
@@ -353,14 +353,14 @@ namespace randomizer::seed {
         // These are only serialized on-demand in json_serialize():
         std::unordered_map<std::size_t, SerializedFreeMessageBox> m_serialized_free_message_boxes;
         std::unordered_map<std::size_t, SerializedWarpIcon> m_serialized_warp_icons;
-        std::unordered_map<std::size_t, SeedPositionTrigger> m_position_triggers;
+        std::unordered_map<std::size_t, SeedShape> m_shapes;
         std::unordered_map<trials::SpiritTrialLocation, std::string> m_trial_hints;
 
         NLOHMANN_DEFINE_TYPE_INTRUSIVE(
             SeedExecutionEnvironment,
             m_serialized_free_message_boxes,
             m_serialized_warp_icons,
-            m_position_triggers,
+            m_shapes,
             m_trial_hints
         );
 
@@ -395,13 +395,13 @@ namespace randomizer::seed {
 
 NLOHMANN_JSON_NAMESPACE_BEGIN
 template<>
-struct adl_serializer<randomizer::seed::SeedPositionTrigger::shape_t> {
-    static void to_json(nlohmann::json& j, const randomizer::seed::SeedPositionTrigger::shape_t& v) {
+struct adl_serializer<randomizer::seed::SeedShape::shape_t> {
+    static void to_json(nlohmann::json& j, const randomizer::seed::SeedShape::shape_t& v) {
         v | vx::match {
-            [&](const randomizer::seed::SeedPositionTrigger::RectangleShape& shape) {
+            [&](const randomizer::seed::SeedShape::RectangleShape& shape) {
                 j = shape;
             },
-            [&](const randomizer::seed::SeedPositionTrigger::CircleShape& shape) {
+            [&](const randomizer::seed::SeedShape::CircleShape& shape) {
                 j = shape;
             },
         };
@@ -409,18 +409,18 @@ struct adl_serializer<randomizer::seed::SeedPositionTrigger::shape_t> {
         j["type"] = v.index();
     }
 
-    static void from_json(const nlohmann::json& j, randomizer::seed::SeedPositionTrigger::shape_t& v) {
+    static void from_json(const nlohmann::json& j, randomizer::seed::SeedShape::shape_t& v) {
         switch (j.at("type").get<size_t>()) {
-            case variant_index<randomizer::seed::SeedPositionTrigger::shape_t, randomizer::seed::SeedPositionTrigger::RectangleShape>():
-                v = j.get<randomizer::seed::SeedPositionTrigger::RectangleShape>();
+            case variant_index<randomizer::seed::SeedShape::shape_t, randomizer::seed::SeedShape::RectangleShape>():
+                v = j.get<randomizer::seed::SeedShape::RectangleShape>();
                 return;
-            case variant_index<randomizer::seed::SeedPositionTrigger::shape_t, randomizer::seed::SeedPositionTrigger::CircleShape>():
-                v = j.get<randomizer::seed::SeedPositionTrigger::CircleShape>();
+            case variant_index<randomizer::seed::SeedShape::shape_t, randomizer::seed::SeedShape::CircleShape>():
+                v = j.get<randomizer::seed::SeedShape::CircleShape>();
                 return;
             default:
         }
 
-        throw std::runtime_error("Invalid SeedPositionTrigger shape type");
+        throw std::runtime_error("Invalid SeedShape shape type");
     }
 };
 NLOHMANN_JSON_NAMESPACE_END

@@ -141,7 +141,7 @@ namespace randomizer::uber_states {
                 [](const double x) {
                     const auto pos = get_position();
                     set_position(static_cast<float>(x), pos.y);
-                    game_seed().environment().process_position_triggers();
+                    game_seed().environment().process_shapes();
                 },
                 VirtualUberState::ChangeDetectionMode::Poll
             );
@@ -155,7 +155,7 @@ namespace randomizer::uber_states {
                 [](const double y) {
                     const auto pos = get_position();
                     set_position(pos.x, static_cast<float>(y));
-                    game_seed().environment().process_position_triggers();
+                    game_seed().environment().process_shapes();
                 },
                 VirtualUberState::ChangeDetectionMode::Poll
             );

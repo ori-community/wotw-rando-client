@@ -24,6 +24,7 @@ set(
         "event_bus.h"
         "env.h"
         "ext.h"
+        "hash.h"
         "is_in.h"
         "json/optional.h"
         "math_utils.h"

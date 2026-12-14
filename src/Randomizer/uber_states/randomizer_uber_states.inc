@@ -376,7 +376,7 @@ DEFINE_NAMED_STATE(51230, "dwellingRepairs", SerializedBooleanUberState, false)
 #define GROUP_NAME "debugRenderer"
 REGISTER_GROUP
 DEFINE_NAMED_VIRTUAL_STATE(1, "enabled", VirtualBooleanUberState)
-DEFINE_NAMED_STATE(2, "positionTriggers", SerializedBooleanUberState, false)
+DEFINE_NAMED_STATE(2, "shapes", SerializedBooleanUberState, false)
 
 #undef GROUP_ID
 #undef GROUP_NAME

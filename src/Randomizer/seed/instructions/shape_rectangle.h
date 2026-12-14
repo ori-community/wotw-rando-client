@@ -2,8 +2,8 @@
 #include <Randomizer/seed/instruction_utils.h>
 #include <Randomizer/seed/seed.h>
 
-INSTRUCTION(PositionTriggerRectangle)
-    explicit PositionTriggerRectangle(std::size_t id) :
+INSTRUCTION(ShapeRectangle)
+    explicit ShapeRectangle(std::size_t id) :
             id(id) {}
 
     std::size_t id;
@@ -19,8 +19,8 @@ INSTRUCTION(PositionTriggerRectangle)
         const auto x_max = std::max(x_1, x_2);
         const auto y_max = std::max(y_1, y_2);
 
-        environment.set_position_trigger(id, {
-            .shape = SeedPositionTrigger::RectangleShape(
+        environment.set_shape(id, {
+            .shape = SeedShape::RectangleShape(
                 x_min, y_min, x_max, y_max
             )
         });
@@ -32,11 +32,11 @@ INSTRUCTION(PositionTriggerRectangle)
         const auto x_2 = memory.heap.get<float>(2);
         const auto y_2 = memory.heap.get<float>(3);
 
-        return std::format("PositionTriggerRectangle -> id = {}, x_1 = {}, y_1 = {}, x_2 = {}, y_2 = {}", id, x_1, y_1, x_2, y_2);
+        return std::format("ShapeRectangle -> id = {}, x_1 = {}, y_1 = {}, x_2 = {}, y_2 = {}", id, x_1, y_1, x_2, y_2);
     }
 
     static std::unique_ptr<IInstruction> from_json(const nlohmann::json& j) {
-        return std::make_unique<PositionTriggerRectangle>(
+        return std::make_unique<ShapeRectangle>(
             j.get<std::size_t>()
         );
     }

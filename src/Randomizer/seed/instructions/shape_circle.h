@@ -2,8 +2,8 @@
 #include <Randomizer/seed/instruction_utils.h>
 #include <Randomizer/seed/seed.h>
 
-INSTRUCTION(PositionTriggerCircle)
-    explicit PositionTriggerCircle(std::size_t id) :
+INSTRUCTION(ShapeCircle)
+    explicit ShapeCircle(std::size_t id) :
             id(id) {}
 
     std::size_t id;
@@ -13,8 +13,8 @@ INSTRUCTION(PositionTriggerCircle)
         const auto y = memory.heap.get<float>(1);
         const auto r = memory.heap.get<float>(2);
 
-        environment.set_position_trigger(id, {
-            .shape = SeedPositionTrigger::CircleShape(
+        environment.set_shape(id, {
+            .shape = SeedShape::CircleShape(
                 x, y, r
             )
         });
@@ -25,11 +25,11 @@ INSTRUCTION(PositionTriggerCircle)
         const auto y = memory.heap.get<float>(1);
         const auto r = memory.heap.get<float>(2);
 
-        return std::format("PositionTriggerCircle -> id = {}, x = {}, y = {}, r = {}", id, x, y, r);
+        return std::format("ShapeCircle -> id = {}, x = {}, y = {}, r = {}", id, x, y, r);
     }
 
     static std::unique_ptr<IInstruction> from_json(const nlohmann::json& j) {
-        return std::make_unique<PositionTriggerCircle>(
+        return std::make_unique<ShapeCircle>(
             j.get<std::size_t>()
         );
     }
