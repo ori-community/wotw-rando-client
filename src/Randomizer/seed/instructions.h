@@ -39,19 +39,23 @@ namespace randomizer::seed {
     void from_json(const nlohmann::json& j, SeedTimer& timer);
 
     struct SeedShape {
-        struct Shape {
-            virtual ~Shape() = default;
+        struct Form {
+            virtual ~Form() = default;
             [[nodiscard]] virtual bool is_inside(const app::Vector2& point) const = 0;
         };
 
-        struct RectangleShape : Shape {
+        struct RectangleForm : Form {
             float x_min;
             float y_min;
             float x_max;
             float y_max;
 
-            RectangleShape() {}
-            RectangleShape(float x_min, float y_min, float x_max, float y_max) :
+            RectangleForm() :
+                x_min(0),
+                y_min(0),
+                x_max(0),
+                y_max(0) {}
+            RectangleForm(float x_min, float y_min, float x_max, float y_max) :
                 x_min(x_min),
                 y_min(y_min),
                 x_max(x_max),
@@ -60,7 +64,7 @@ namespace randomizer::seed {
             [[nodiscard]] bool is_inside(const app::Vector2& point) const override;
 
             NLOHMANN_DEFINE_TYPE_INTRUSIVE(
-                RectangleShape,
+                RectangleForm,
                 x_min,
                 y_min,
                 x_max,
@@ -68,13 +72,16 @@ namespace randomizer::seed {
             );
         };
 
-        struct CircleShape : Shape {
+        struct CircleForm : Form {
             float center_x;
             float center_y;
             float radius_squared;
 
-            CircleShape() {}
-            CircleShape(const float center_x, const float center_y, const float radius) :
+            CircleForm() :
+                center_x(0),
+                center_y(0),
+                radius_squared(0) {}
+            CircleForm(const float center_x, const float center_y, const float radius) :
                 center_x(center_x),
                 center_y(center_y),
                 radius_squared(radius * radius) {}
@@ -82,16 +89,16 @@ namespace randomizer::seed {
             [[nodiscard]] bool is_inside(const app::Vector2& point) const override;
 
             NLOHMANN_DEFINE_TYPE_INTRUSIVE(
-                CircleShape,
+                CircleForm,
                 center_x,
                 center_y,
                 radius_squared
             );
         };
 
-        using shape_t = std::variant<RectangleShape, CircleShape>;
+        using form_t = std::variant<RectangleForm, CircleForm>;
 
-        shape_t shape;
+        form_t form;
 
         std::optional<std::size_t> on_enter_command_id = std::nullopt;
         std::optional<std::size_t> on_leave_command_id = std::nullopt;
@@ -99,7 +106,7 @@ namespace randomizer::seed {
 
         NLOHMANN_DEFINE_TYPE_INTRUSIVE(
             SeedShape,
-            shape,
+            form,
             on_enter_command_id,
             on_leave_command_id,
             player_was_inside_at_last_check
@@ -395,13 +402,13 @@ namespace randomizer::seed {
 
 NLOHMANN_JSON_NAMESPACE_BEGIN
 template<>
-struct adl_serializer<randomizer::seed::SeedShape::shape_t> {
-    static void to_json(nlohmann::json& j, const randomizer::seed::SeedShape::shape_t& v) {
+struct adl_serializer<randomizer::seed::SeedShape::form_t> {
+    static void to_json(nlohmann::json& j, const randomizer::seed::SeedShape::form_t& v) {
         v | vx::match {
-            [&](const randomizer::seed::SeedShape::RectangleShape& shape) {
+            [&](const randomizer::seed::SeedShape::RectangleForm& shape) {
                 j = shape;
             },
-            [&](const randomizer::seed::SeedShape::CircleShape& shape) {
+            [&](const randomizer::seed::SeedShape::CircleForm& shape) {
                 j = shape;
             },
         };
@@ -409,13 +416,13 @@ struct adl_serializer<randomizer::seed::SeedShape::shape_t> {
         j["type"] = v.index();
     }
 
-    static void from_json(const nlohmann::json& j, randomizer::seed::SeedShape::shape_t& v) {
+    static void from_json(const nlohmann::json& j, randomizer::seed::SeedShape::form_t& v) {
         switch (j.at("type").get<size_t>()) {
-            case variant_index<randomizer::seed::SeedShape::shape_t, randomizer::seed::SeedShape::RectangleShape>():
-                v = j.get<randomizer::seed::SeedShape::RectangleShape>();
+            case variant_index<randomizer::seed::SeedShape::form_t, randomizer::seed::SeedShape::RectangleForm>():
+                v = j.get<randomizer::seed::SeedShape::RectangleForm>();
                 return;
-            case variant_index<randomizer::seed::SeedShape::shape_t, randomizer::seed::SeedShape::CircleShape>():
-                v = j.get<randomizer::seed::SeedShape::CircleShape>();
+            case variant_index<randomizer::seed::SeedShape::form_t, randomizer::seed::SeedShape::CircleForm>():
+                v = j.get<randomizer::seed::SeedShape::CircleForm>();
                 return;
             default:
         }

@@ -20,7 +20,7 @@ INSTRUCTION(ShapeRectangle)
         const auto y_max = std::max(y_1, y_2);
 
         environment.set_shape(id, {
-            .shape = SeedShape::RectangleShape(
+            .form = SeedShape::RectangleForm(
                 x_min, y_min, x_max, y_max
             )
         });

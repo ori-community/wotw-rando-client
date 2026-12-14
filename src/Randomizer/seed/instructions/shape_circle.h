@@ -14,7 +14,7 @@ INSTRUCTION(ShapeCircle)
         const auto r = memory.heap.get<float>(2);
 
         environment.set_shape(id, {
-            .shape = SeedShape::CircleShape(
+            .form = SeedShape::CircleForm(
                 x, y, r
             )
         });

@@ -605,8 +605,8 @@ namespace randomizer::seed {
         constexpr app::Color POSITION_TRIGGER_COLOR(1, 1, 0, 1);
 
         for (auto& shape: m_shapes | std::views::values) {
-            shape.shape | vx::match {
-                [&](const SeedShape::RectangleShape& s) {
+            shape.form | vx::match {
+                [&](const SeedShape::RectangleForm& s) {
                     Moon::VisualDebug::DebugRenderer::RenderLine(
                         modloader::math::to_vec3({s.x_min, s.y_min}),
                         modloader::math::to_vec3({s.x_max, s.y_min}),
@@ -632,7 +632,7 @@ namespace randomizer::seed {
                         true
                     );
                 },
-                [&](const SeedShape::CircleShape& s) {
+                [&](const SeedShape::CircleForm& s) {
                     double radius = std::sqrt(s.radius_squared);
                     app::Vector2 first;
                     app::Vector2 previous;
@@ -709,20 +709,20 @@ namespace randomizer::seed {
         timer.value = core::api::uber_states::UntypedUberState(j_value.at("group").get<int>(), j_value.at("member").get<int>());
     }
 
-    bool SeedShape::RectangleShape::is_inside(const app::Vector2& point) const {
+    bool SeedShape::RectangleForm::is_inside(const app::Vector2& point) const {
         return x_min <= point.x && point.x <= x_max && y_min <= point.y && point.y <= y_max;
     }
 
-    bool SeedShape::CircleShape::is_inside(const app::Vector2& point) const {
+    bool SeedShape::CircleForm::is_inside(const app::Vector2& point) const {
         return modloader::math::distance2(point, {center_x, center_y}) <= radius_squared;
     }
 
     bool SeedShape::is_inside(const app::Vector2& point) const {
-        return shape | vx::match {
-            [&](const RectangleShape& s) {
+        return form | vx::match {
+            [&](const RectangleForm& s) {
                 return s.is_inside(point);
             },
-            [&](const CircleShape& s) {
+            [&](const CircleForm& s) {
                 return s.is_inside(point);
             }
         };
