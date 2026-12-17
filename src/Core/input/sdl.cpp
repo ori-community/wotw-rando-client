@@ -170,6 +170,7 @@ namespace core::input::sdl {
             case SDL_GAMEPAD_TYPE_STANDARD:
             case SDL_GAMEPAD_TYPE_XBOX360:
             case SDL_GAMEPAD_TYPE_XBOXONE:
+            case SDL_GAMEPAD_TYPE_STEAM:
                 return GamepadType::Xbox;
             case SDL_GAMEPAD_TYPE_PS3:
             case SDL_GAMEPAD_TYPE_PS4:
