@@ -299,6 +299,28 @@ namespace randomizer::seed {
             };
         }
 
+        m_serialized_wheel_items.clear();
+        for (const auto& [wheel_id, wheel] : features::wheel::get_wheels()) {
+            if (wheel.locked) {
+                continue;
+            }
+
+            for (const auto& [position, wheel_item] : wheel.items) {
+                if (wheel_item.locked) {
+                    continue;
+                }
+
+                m_serialized_wheel_items.push_back({
+                    .wheel = wheel_id,
+                    .position = position,
+                    .name = wheel_item.name.get(),
+                    .description = wheel_item.description.get(),
+                    .color = wheel_item.color,
+                    .texture_identifier = wheel_item.texture_identifier
+                });
+            }
+        }
+
         nlohmann::json j = *this;
         return j;
     }
@@ -552,6 +574,19 @@ namespace randomizer::seed {
         for (const auto& [id, serialized_icon] : m_serialized_warp_icons) {
             const auto warp_icon = instructions::WarpIcon::create_warp_icon(serialized_icon.position, serialized_icon.label);
             m_warp_icons[id] = warp_icon;
+        }
+
+        features::wheel::reset_all_wheels();
+        for (const auto& serialized_item : m_serialized_wheel_items) {
+            const auto wheel = serialized_item.wheel;
+            const auto position = serialized_item.position;
+
+            features::wheel::add_or_modify_wheel_item_from_seed(wheel, position, [&](auto& item) {
+                item.name.set(serialized_item.name);
+                item.description.set(serialized_item.description);
+                item.color = serialized_item.color;
+                item.set_texture(serialized_item.texture_identifier);
+            });
         }
     }
 

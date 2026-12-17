@@ -228,7 +228,7 @@ namespace randomizer::features::wheel {
                     case WheelBehavior::Standalone:
                         custom_wheel_input = true;
                         if (is_wheel_visible().get()) {
-                            refresh_wheel();
+                            refresh_wheel_if_visible();
                         } else {
                             auto* menu_screen_manager = types::UI::get_class()->static_fields->m_sMenu;
                             MenuScreenManager::ShowEquipmentWheel(menu_screen_manager);
@@ -249,7 +249,7 @@ namespace randomizer::features::wheel {
                     case WheelBehavior::Standalone: {
                         custom_wheel_input = false;
                         if (types::Input_Cmd::get_class()->static_fields->OpenWeaponWheel->fields.IsPressed && can_show_vanilla_wheel()) {
-                            refresh_wheel();
+                            refresh_wheel_if_visible();
                         } else {
                             auto* menu_screen_manager = types::UI::get_class()->static_fields->m_sMenu;
                             MenuScreenManager::HideEquipmentWhell(menu_screen_manager);
@@ -582,11 +582,15 @@ namespace randomizer::features::wheel {
         }
     } // namespace
 
-    void WheelItem::set_texture(const std::optional<core::api::graphics::textures::TextureIdentifier>& texture_identifier) {
-        if (!texture_identifier.has_value()) {
+    void WheelItem::set_texture(const std::optional<core::api::graphics::textures::TextureIdentifier>& new_texture_identifier) {
+        if (texture_identifier == new_texture_identifier) {
+            return;
+        }
+
+        if (!new_texture_identifier.has_value()) {
             texture = std::nullopt;
         } else {
-            texture = texture_identifier->load(core::api::graphics::textures::UberShaderProperties().with_color(color));
+            texture = new_texture_identifier->load(core::api::graphics::textures::UberShaderProperties().with_color(color));
         }
     }
 
@@ -595,6 +599,10 @@ namespace randomizer::features::wheel {
         if (texture.has_value()) {
             texture = texture.value()->with_uber_shader_properties(core::api::graphics::textures::UberShaderProperties().with_color(color));
         }
+    }
+
+    const std::unordered_map<int, Wheel>& get_wheels() {
+        return wheels;
     }
 
     void add_or_modify_wheel_from_seed(int wheel, const std::function<void(Wheel& wheel)>& fn) {
@@ -613,7 +621,7 @@ namespace randomizer::features::wheel {
 
     void add_or_modify_wheel_item(const int wheel, const WheelItemPosition item, const std::function<void(WheelItem& item)>& fn) {
         fn(wheels[wheel].items[item]);
-        refresh_wheel();
+        refresh_wheel_if_visible();
     }
 
     void add_or_modify_wheel_item_from_seed(int wheel_id, WheelItemPosition position, const std::function<void(WheelItem& item)>& fn) {
@@ -652,7 +660,7 @@ namespace randomizer::features::wheel {
                 fn(item);
             }
 
-            refresh_wheel();
+            refresh_wheel_if_visible();
         });
     }
 
@@ -672,22 +680,24 @@ namespace randomizer::features::wheel {
         wheel_it->second.items.erase(item_it);
     }
 
-    void refresh_wheel() {
-        if (is_wheel_visible().get()) {
-            dont_fade = true;
-            const auto wheel_class = types::EquipmentWheel::get_class();
-            if (!il2cpp::unity::is_valid(wheel_class)) {
-                return;
-            }
-
-            const auto wheel = wheel_class->static_fields->Instance;
-            if (!il2cpp::unity::is_valid(wheel)) {
-                return;
-            }
-
-            EquipmentWheel::ShowImmediate(wheel);
-            dont_fade = false;
+    void refresh_wheel_if_visible() {
+        if (!is_wheel_visible().get()) {
+            return;
         }
+
+        dont_fade = true;
+        const auto wheel_class = types::EquipmentWheel::get_class();
+        if (!il2cpp::unity::is_valid(wheel_class)) {
+            return;
+        }
+
+        const auto wheel = wheel_class->static_fields->Instance;
+        if (!il2cpp::unity::is_valid(wheel)) {
+            return;
+        }
+
+        EquipmentWheel::ShowImmediate(wheel);
+        dont_fade = false;
     }
 
     bool set_active_wheel(const int wheel) {
@@ -698,7 +708,7 @@ namespace randomizer::features::wheel {
         }
 
         wheel_index = wheel;
-        refresh_wheel();
+        refresh_wheel_if_visible();
         return true;
     }
 
@@ -707,12 +717,12 @@ namespace randomizer::features::wheel {
     void set_wheel_behavior(const int behavior) { wheel_behavior = static_cast<WheelBehavior>(behavior); }
 
     // For cleanup.
-    void clear_wheels() {
+    void reset_all_wheels() {
         custom_wheel_input = false;
         custom_wheel_on = false;
         wheel_index = 0;
         wheels.clear();
-        refresh_wheel();
+        initialize_internal_wheel_items();
     }
 
     void force_hide_wheel() {

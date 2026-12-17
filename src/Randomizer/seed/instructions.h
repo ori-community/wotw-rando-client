@@ -1,18 +1,19 @@
 #pragma once
 
+#include <Common/variant_index.h>
 #include <Core/save_meta/save_meta.h>
 #include <Core/utils/json_serializers.h>
+#include <Randomizer/features/trial_texts.h>
+#include <Randomizer/features/wheel.h>
+#include <Randomizer/map/map_icons.h>
+#include <Randomizer/messages/message_queue.h>
+#include <Randomizer/seed/memory.h>
 #include <memory>
 #include <nlohmann/adl_serializer.hpp>
 #include <stack>
 #include <string>
 #include <vector>
-#include <Randomizer/messages/message_queue.h>
-#include <Randomizer/map/map_icons.h>
-#include <Randomizer/seed/memory.h>
 
-#include "Common/variant_index.h"
-#include "Randomizer/features/trial_texts.h"
 
 namespace randomizer::seed {
     class Seed;
@@ -156,6 +157,25 @@ namespace randomizer::seed {
             SerializedWarpIcon,
             label,
             position
+        );
+    };
+
+    struct SerializedWheelItem {
+        int wheel;
+        features::wheel::WheelItemPosition position;
+        std::string name;
+        std::string description;
+        app::Color color;
+        std::optional<core::api::graphics::textures::TextureIdentifier> texture_identifier;
+
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE(
+            SerializedWheelItem,
+            wheel,
+            position,
+            name,
+            description,
+            color,
+            texture_identifier
         );
     };
 
@@ -345,13 +365,15 @@ namespace randomizer::seed {
         std::unordered_map<std::size_t, SerializedWarpIcon> m_serialized_warp_icons;
         std::unordered_map<std::size_t, SeedShape> m_shapes;
         std::unordered_map<trials::SpiritTrialLocation, std::string> m_trial_hints;
+        std::vector<SerializedWheelItem> m_serialized_wheel_items;
 
         NLOHMANN_DEFINE_TYPE_INTRUSIVE(
             SeedExecutionEnvironment,
             m_serialized_free_message_boxes,
             m_serialized_warp_icons,
             m_shapes,
-            m_trial_hints
+            m_trial_hints,
+            m_serialized_wheel_items
         );
 
         // Runtime

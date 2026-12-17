@@ -46,6 +46,9 @@ namespace core::api::graphics::textures {
             protocol,
             id
         )
+
+        friend bool operator==(const TextureIdentifier& lhs, const TextureIdentifier& rhs) { return lhs.protocol == rhs.protocol && lhs.id == rhs.id; }
+        friend bool operator!=(const TextureIdentifier& lhs, const TextureIdentifier& rhs) { return !(lhs == rhs); }
     };
 
     struct CORE_DLLEXPORT ConstTextureIdentifier {

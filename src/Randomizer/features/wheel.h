@@ -58,6 +58,7 @@ namespace randomizer::features::wheel {
         core::Property<std::string> name;
         core::Property<std::string> description;
         std::optional<core::api::graphics::textures::Texture::ptr_t> texture = std::nullopt;
+        std::optional<core::api::graphics::textures::TextureIdentifier> texture_identifier = std::nullopt;
         app::Color color = {1.0f, 1.0f, 1.0f, 1.0f};
         std::optional<on_pressed_fn_t> on_ability_1_pressed = std::nullopt;
         std::optional<on_pressed_fn_t> on_ability_2_pressed = std::nullopt;
@@ -75,15 +76,16 @@ namespace randomizer::features::wheel {
         bool pinned = false;  // True to not revert to the default wheel 0 (root) on wheel close as long as this wheel is open
     };
 
+    const std::unordered_map<int, Wheel>& get_wheels();
     void add_or_modify_wheel_from_seed(int wheel, const std::function<void(Wheel& wheel)>& fn);
     void add_or_modify_wheel_item(int wheel, WheelItemPosition item, const std::function<void(WheelItem& item)>& fn);
     void add_or_modify_wheel_item_from_seed(int wheel, WheelItemPosition position, const std::function<void(WheelItem& item)>& fn);
     void remove_wheel_item(int wheel, WheelItemPosition item);
-    void refresh_wheel();
+    void refresh_wheel_if_visible();
     bool set_active_wheel(int wheel);
     void set_wheel_sticky(int wheel, bool value);
     void set_wheel_behavior(int behavior);
-    void clear_wheels();
+    void reset_all_wheels();
     void initialize_internal_wheel_items();
     void force_hide_wheel();
 } // namespace randomizer::features::wheel

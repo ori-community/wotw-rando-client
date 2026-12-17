@@ -73,8 +73,7 @@ namespace randomizer {
         auto on_after_seed_loaded = event_bus().on<events::SeedLoaded>([](auto) {
             seedgen_service().set_seedgen_info(seed_archive_save_data->seed_archive->get_seedgen_info());
             multiplayer_universe_instance.uber_state_handler().clear_unsyncables();
-            features::wheel::clear_wheels();
-            features::wheel::initialize_internal_wheel_items();
+            features::wheel::reset_all_wheels();
         });
 
         [[maybe_unused]]
