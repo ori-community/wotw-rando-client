@@ -666,6 +666,7 @@ namespace randomizer::features::wheel {
         const auto item_it = wheel_it->second.items.find(item);
         if (item_it == wheel_it->second.items.end()) {
             warn("wheel", std::format("Tried to remove item {} from wheel {} but no such wheel exists", magic_enum::enum_name(item), wheel));
+            return;
         }
 
         wheel_it->second.items.erase(item_it);
