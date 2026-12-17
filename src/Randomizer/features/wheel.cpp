@@ -587,6 +587,7 @@ namespace randomizer::features::wheel {
             return;
         }
 
+        texture_identifier = new_texture_identifier;
         if (!new_texture_identifier.has_value()) {
             texture = std::nullopt;
         } else {
