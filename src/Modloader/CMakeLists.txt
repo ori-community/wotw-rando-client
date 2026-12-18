@@ -7,6 +7,7 @@ set(PROJECT_DIR ${WOTWR_SRC_DIR}/${PROJECT_NAME})
 
 set(
         SOURCE_FILES
+        "windows_api/audio.cpp"
         "windows_api/bootstrap.cpp"
         "windows_api/clipboard.cpp"
         "windows_api/console.cpp"
@@ -27,6 +28,7 @@ set(
 
 set(
         PUBLIC_HEADER_FILES
+        "windows_api/audio.h"
         "windows_api/bootstrap.h"
         "windows_api/clipboard.cpp"
         "windows_api/common.h"
@@ -66,6 +68,8 @@ set(
         MISC_FILES
         "CMakeLists.txt"
         "cpp.hint"
+        windows_api/audio.h
+        windows_api/audio.cpp
 )
 
 add_library(
