@@ -37,21 +37,30 @@ namespace {
 
     bool try_set_sample_rate(std::uint32_t sample_rate) {
         const auto new_sample_rate = stored_previous_audio_format->with_sample_rate(sample_rate);
+
         if (!new_sample_rate.has_value()) {
             return false;
         }
 
-        return modloader::win::audio::apply_opaque_audio_format(*new_sample_rate);
+        const auto result = modloader::win::audio::apply_opaque_audio_format(*new_sample_rate);
+
+        if (result) {
+            modloader::info("wwise_fix", std::format("Set default audio sample rate to {} Hz", sample_rate));
+        } else {
+            modloader::warn("wwise_fix", std::format("Failed to set default audio sample rate to {} Hz", sample_rate));
+        }
+
+        return result;
     }
 
     IL2CPP_INTERCEPT(app::AKRESULT__Enum, AkSoundEngine, Init, app::AkInitializationSettings* settings) {
         if (modloader::win::audio::initialize_audio_hardware_api()) {
+            modloader::info("wwise_fix", "Fetching current audio device format");
             stored_previous_audio_format = modloader::win::audio::get_current_opaque_audio_format();
 
             if (stored_previous_audio_format.has_value()) {
-                modloader::win::audio::apply_opaque_audio_format(*stored_previous_audio_format);
-
                 const auto reset_and_uninitialize_audio = [] {
+                    modloader::info("wwise_fix", "Reverting audio format");
                     modloader::win::audio::apply_opaque_audio_format(*stored_previous_audio_format);
                     modloader::win::audio::uninitialize_windows_audio_api();
                 };
@@ -64,8 +73,11 @@ namespace {
                     reset_and_uninitialize_audio();
                 }
             } else {
+                modloader::info("wwise_fix", "Could not fetch current audio format, not applying crash fix and hoping for the best");
                 modloader::win::audio::uninitialize_windows_audio_api();
             }
+        } else {
+            modloader::warn("wwise_fix", "Failed to initialize Windows Audio API, cannot apply Wwise crash fix");
         }
 
         return next::AkSoundEngine::Init(settings);
