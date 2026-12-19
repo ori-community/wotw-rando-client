@@ -88,12 +88,7 @@ namespace core::api::game {
             event_bus().emit(events::Update());
         }
 
-        int frames = 0;
         IL2CPP_INTERCEPT(void, GameController, FixedUpdate, app::GameController * this_ptr) {
-            if (++frames == 400) {
-                modloader::info("debug", "ak_crash_test_did_not_crash");
-            }
-
             ZoneScopedN("FixedUpdate");
 
             if (!game_ready) {

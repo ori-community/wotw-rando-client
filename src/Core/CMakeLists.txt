@@ -80,7 +80,7 @@ set(
         "utils/misc.cpp"
         "utils/operations.cpp"
         "utils/position_converter.cpp"
-        "wwise_sample_rate_fix.cpp"
+        "wwise_remove_msspatial.cpp"
 )
 
 set(

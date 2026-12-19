@@ -33,7 +33,7 @@ namespace modloader::win::detours {
         }
     }
 
-    void detach(void** original_pointer, void* intercept_pointer) {
+    void undo_intercept(void** original_pointer, void* intercept_pointer) {
         DetourDetach(original_pointer, intercept_pointer);
     }
 

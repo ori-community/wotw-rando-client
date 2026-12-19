@@ -125,7 +125,7 @@ namespace modloader::interception {
 
         for (const auto& intercept: intercepts() | std::views::reverse) {
             if (intercept->intercept_pointer) {
-                detours::detach(intercept->original_pointer, intercept->intercept_pointer);
+                detours::undo_intercept(intercept->original_pointer, intercept->intercept_pointer);
             }
         }
 
