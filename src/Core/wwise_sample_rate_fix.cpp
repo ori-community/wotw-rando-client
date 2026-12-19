@@ -1,85 +1,88 @@
 #include <Modloader/app/methods/AkSoundEngine.h>
 #include <Modloader/interception_macros.h>
 #include <Modloader/modloader.h>
-#include <Modloader/windows_api/audio.h>
+#include <assert.h>
 #include <thread>
 
 namespace {
     using namespace app::classes;
 
     /**
-     * The following claims are based on a lot of trial and error and not on evidence
-     * from code (because we don't have any symbols for AkSoundEngine.dll).
+     * This is the 2nd attempt of a Wwise crash fix. The first one assumed that
+     * having the default audio device on a sample rate != 48 kHz was the issue and
+     * corrected that.
+     * It turned out that the crash can also happen when a non 48 kHz device (= active
+     * audio endpoint) is present. It doesn't need to be the default audio device.
      *
-     * It seems like Wwise aka AkSoundEngine crashes if it cannot output a stream with
-     * a sampling rate of either 48 or 44.1 kHz.
-     * This happens if
-     *  1. It cannot acquire an exclusive output stream and
-     *  2. the default sample rate of the shared output stream is not 48/44.1 kHz.
-     *
-     * The 1st can happen if either exclusive streams are disabled in the Windows settings
-     * for the audio device or if other applications are playing audio output so no exclusive
-     * stream is created.
-     * The 2nd can only happen if the audio device supports sample rates above 48 kHz.
-     *
-     * This "fix" here is rather a workaround: It sets the shared stream sample rate to
-     * 48/44.1 kHz before the audio engine initializes and sets it back to whatever it was
-     * set to before when the game exits.
-     *
-     * I have not found a reason why this only started happening recently (around beginning
-     * of 2026). I assume it's some change in Windows that resets the default sample rate
-     * to the device maximum or some other change that prevents the Windows audio API to not
-     * allow 48 kHz streams (or exclusive streams?) anymore. oriShrug
+     * This fix still only fixes the symptom. The reason *why* this started happening
+     * remains unknown for now.
+     * Apparently, the Wwise allocator can return a memory block that has not been allocated
+     * properly before. Sometimes it works if that memory block has "good" uninitialized
+     * data. If it doesn't, it crashes. This fix checks whether the memory block that would
+     * be returned from the allocator is valid, and returns nullptr if it isn't.
+     * Wwise seems(?) fine with that.
      */
 
-    std::optional<modloader::win::audio::OpaqueAudioFormat> stored_previous_audio_format = std::nullopt;
-    common::Droppable::ptr_t on_shutdown_droppable;
+    extern "C" {
+        std::size_t wwise_allocator_continue_address = 0;
+        std::size_t wwise_allocator_end_address = 0;
+    }
 
-    bool try_set_sample_rate(std::uint32_t sample_rate) {
-        const auto new_sample_rate = stored_previous_audio_format->with_sample_rate(sample_rate);
+    constexpr uintptr_t WWISE_ALLOCATOR_PATCH_RVA = 0x52327; // unlink instructions
+    constexpr uintptr_t WWISE_ALLOCATOR_CONTINUE_RVA = 0x52337; // normal flow after unlink
+    constexpr uintptr_t WWISE_ALLOCATOR_END_RVA = 0x52297; // function epilogue (returns rax)
+    constexpr size_t PATCH_SIZE = 16;
 
-        if (!new_sample_rate.has_value()) {
-            return false;
+    // clang-format off
+    const uint8_t EXPECTED_ORIGINAL[PATCH_SIZE] = {
+        0x49, 0x8B, 0x50, 0x10, // mov rdx, [r8+0x10]
+        0x49, 0x8B, 0x40, 0x18, // mov rax, [r8+0x18]
+        0x48, 0x89, 0x42, 0x18, // mov [rdx+0x18], rax
+        0x48, 0x89, 0x50, 0x10, // mov [rax+0x10], rdx
+    };
+    // clang-format on
+
+    // Entered via jmp from the patch below.
+    extern "C" __attribute__((naked)) void wwise_patch() {
+        __asm {
+            mov rdx, [r8+10h] // rdx = free_next
+            mov rax, [r8+18h] // rax = free_prev
+            test rdx, rdx
+            je corrupted
+            test rax, rax
+            je corrupted
+            mov [rdx+18h], rax // free_next->free_prev = free_prev
+            mov [rax+10h], rdx // free_prev->free_next = free_next
+            mov rdi, [wwise_allocator_continue_address]
+            jmp rdi
+        corrupted:
+            xor eax, eax // return NULL
+            mov rdi, [wwise_allocator_end_address]
+            jmp rdi
         }
-
-        const auto result = modloader::win::audio::apply_opaque_audio_format(*new_sample_rate);
-
-        if (result) {
-            modloader::info("wwise_fix", std::format("Set default audio sample rate to {} Hz", sample_rate));
-        } else {
-            modloader::warn("wwise_fix", std::format("Failed to set default audio sample rate to {} Hz", sample_rate));
-        }
-
-        return result;
     }
 
     IL2CPP_INTERCEPT(app::AKRESULT__Enum, AkSoundEngine, Init, app::AkInitializationSettings* settings) {
-        if (modloader::win::audio::initialize_audio_hardware_api()) {
-            modloader::info("wwise_fix", "Fetching current audio device format");
-            stored_previous_audio_format = modloader::win::audio::get_current_opaque_audio_format();
+        const auto wwise_allocator_patch_address = modloader::win::memory::resolve_ak_sound_engine_rva(WWISE_ALLOCATOR_PATCH_RVA);
 
-            if (stored_previous_audio_format.has_value()) {
-                const auto reset_and_uninitialize_audio = [] {
-                    modloader::info("wwise_fix", "Reverting audio format");
-                    modloader::win::audio::apply_opaque_audio_format(*stored_previous_audio_format);
-                    modloader::win::audio::uninitialize_windows_audio_api();
-                };
+        assert(memcmp(reinterpret_cast<void*>(wwise_allocator_patch_address), EXPECTED_ORIGINAL, PATCH_SIZE) == 0);
 
-                if (try_set_sample_rate(48000) || try_set_sample_rate(44100)) {
-                    on_shutdown_droppable = modloader::event_bus().on<modloader::events::Shutdown>([=](auto) {
-                        reset_and_uninitialize_audio();
-                    });
-                } else {
-                    reset_and_uninitialize_audio();
-                }
-            } else {
-                modloader::info("wwise_fix", "Could not fetch current audio format, not applying crash fix and hoping for the best");
-                modloader::win::audio::uninitialize_windows_audio_api();
-            }
-        } else {
-            modloader::warn("wwise_fix", "Failed to initialize Windows Audio API, cannot apply Wwise crash fix");
-        }
+        wwise_allocator_continue_address = modloader::win::memory::resolve_ak_sound_engine_rva(WWISE_ALLOCATOR_CONTINUE_RVA);
+        wwise_allocator_end_address = modloader::win::memory::resolve_ak_sound_engine_rva(WWISE_ALLOCATOR_END_RVA);
+
+        modloader::win::memory::modify_memory(wwise_allocator_patch_address, PATCH_SIZE, [](auto memory) {
+            // 2 bytes mov rdi
+            memory[0] = 0x48;
+            memory[1] = 0xBF;
+            // 8 bytes function pointer
+            *reinterpret_cast<uintptr_t*>(&memory[2]) = reinterpret_cast<uintptr_t>(&wwise_patch);
+            // 2 bytes jmp rdi
+            memory[10] = 0xFF;
+            memory[11] = 0xE7;
+            // Fill rest with NOP
+            std::fill(&memory[12], &memory[PATCH_SIZE], static_cast<uint8_t>(modloader::win::memory::Instruction::NOP));
+        });
 
         return next::AkSoundEngine::Init(settings);
     }
-}
+} // namespace
