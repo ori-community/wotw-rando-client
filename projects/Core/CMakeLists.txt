@@ -79,6 +79,7 @@ set(
         "utils/misc.cpp"
         "utils/operations.cpp"
         "utils/position_converter.cpp"
+        "wwise_remove_msspatial.cpp"
         "utils/stb_image.cpp"
 )
 

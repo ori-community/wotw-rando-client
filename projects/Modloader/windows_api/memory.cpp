@@ -10,6 +10,7 @@ using namespace modloader::win;
 namespace modloader::win::memory {
     uint64_t game_assembly_address = 0;
     uint64_t unity_player_address = 0;
+    uint64_t ak_sound_engine_address = 0;
 
     namespace {
         uint64_t get_assembly_address(const std::string& assembly_name, uint64_t& cache) {
@@ -36,6 +37,10 @@ namespace modloader::win::memory {
         return get_assembly_address("UnityPlayer.dll", unity_player_address);
     }
 
+    uint64_t get_ak_sound_engine_address() {
+        return get_assembly_address("AkSoundEngine.dll", ak_sound_engine_address);
+    }
+
     uint64_t resolve_rva(uint64_t rva) {
         return get_game_assembly_address() + rva;
     }
@@ -46,6 +51,10 @@ namespace modloader::win::memory {
 
     uint64_t resolve_unity_player_rva(uint64_t rva) {
         return get_unity_player_address() + rva;
+    }
+
+    uint64_t resolve_ak_sound_engine_rva(uint64_t rva) {
+        return get_ak_sound_engine_address() + rva;
     }
 
     void modify_memory(uint64_t address, uint64_t length, const std::function<void(uint8_t* memory)>& fn) {
