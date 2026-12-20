@@ -5,6 +5,7 @@
 #include <Modloader/app/methods/AkSoundEngine.h>
 #include <Modloader/app/methods/GameSettings.h>
 #include <Modloader/app/methods/ToggleSettingsAction.h>
+#include <Modloader/app/methods/AkWwiseInitializationSettings_WwiseOutputDeviceOverrideSettings.h>
 #include <Modloader/app/methods/Game/UI_Hints.h>
 #include <Modloader/interception_macros.h>
 #include <Modloader/windows_api/detours.h>
@@ -44,11 +45,6 @@ namespace {
         return next_aksoundengine_register_plugin_dll(dll_name, dll_path);
     }
 
-    auto get_non_spatial_shareset_id() {
-        static const auto system_id = AkSoundEngine::GetIDFromString(il2cpp::string_new("System"));
-        return system_id;
-    }
-
     IL2CPP_INTERCEPT(app::AKRESULT__Enum, AkSoundEngine, Init, app::AkInitializationSettings* settings) {
         *reinterpret_cast<void**>(&next_aksoundengine_register_plugin_dll) = reinterpret_cast<void*>(
             modloader::win::memory::resolve_ak_sound_engine_rva(0x68260)
@@ -64,15 +60,21 @@ namespace {
 
         const auto init_settings = AkInitializationSettings::get_initSettings(settings);
         const auto output_settings = AkInitSettings::get_settingsMainOutput(init_settings);
-        AkOutputSettings::set_audioDeviceShareset(output_settings, get_non_spatial_shareset_id());
+
+        // Set the default output shareset to the System (non-Spatial) one
+        AkOutputSettings::set_audioDeviceShareset(output_settings, AkSoundEngine::GetIDFromString(il2cpp::string_new("System")));
 
         return next::AkSoundEngine::Init(settings);
     }
 
-    IL2CPP_INTERCEPT(void, GameSettings, set_SpatialAudioEnabled, app::GameSettings* this_ptr, bool value) {
-        next::GameSettings::set_SpatialAudioEnabled(this_ptr, false);
+    // Don't enable it if a wwiseOutputOverride.json exists in LocalLow
+    IL2CPP_INTERCEPT(app::AkWwiseInitializationSettings_WwiseOutputDeviceOverrideSettings_OutputSettings*, AkWwiseInitializationSettings_WwiseOutputDeviceOverrideSettings, LoadOutputSettings) {
+        const auto result = next::AkWwiseInitializationSettings_WwiseOutputDeviceOverrideSettings::LoadOutputSettings();
+        result->fields.WindowsSpatialEnabled = false;
+        return result;
     }
 
+    // Prevent toggling in game options and show a hint
     IL2CPP_INTERCEPT(void, ToggleSettingsAction, Perform, app::ToggleSettingsAction* this_ptr, app::IContext* context) {
         if (this_ptr->fields.Setting == app::ToggleSettingsAction_SettingType__Enum::WindowsSpatial) {
             Game::UI_Hints::Show(
@@ -81,8 +83,14 @@ namespace {
                 3.f,
                 app::Vector3()
             );
+            return;
         }
 
         next::ToggleSettingsAction::Perform(this_ptr, context);
+    }
+
+    // Other, more exotic paths (e.g. debug menu)
+    IL2CPP_INTERCEPT(void, GameSettings, set_SpatialAudioEnabled, app::GameSettings* this_ptr, bool value) {
+        next::GameSettings::set_SpatialAudioEnabled(this_ptr, false);
     }
 } // namespace
