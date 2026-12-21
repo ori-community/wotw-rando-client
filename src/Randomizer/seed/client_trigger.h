@@ -21,17 +21,11 @@ namespace randomizer::seed {
         Tick,
         /// When a new save is initialized, just before the spawn save is made.
         Spawn,
-        /// Whenever respawning after death. Specifically does not include voiding out.
-        RespawnAfterDeath,
         /// Whenever the game loads a save state. This happens for example after dying, when loading a
         /// save from the main menu or when voiding out.
         SaveLoaded,
-        /// Whenever the seed changed in an active save file.
-        SeedChanged,
-        /// Helper for initializing static (i.e. non-serialized) data that triggers on [`ClientEvent::Spawn`],
-        /// [`ClientEvent::SaveLoaded`] and [`ClientEvent::SeedChanged`].
-        /// TODO: This probably shouldn't exist in the end because there probably shouldn't be
-        ///       non-serialized data that is kept around.
+        /// Helper for initializing static (i.e. non-serialized) data that triggers on spawn and when
+        /// the seed was reread.
         Initialize,
     };
 
@@ -47,9 +41,7 @@ namespace randomizer::seed {
             {SeedClientTrigger::ProgressMessage,            "ProgressMessage"           },
             {SeedClientTrigger::Tick,                       "Tick"                      },
             {SeedClientTrigger::Spawn,                      "Spawn"                     },
-            {SeedClientTrigger::RespawnAfterDeath,          "RespawnAfterDeath"         },
             {SeedClientTrigger::SaveLoaded,                 "SaveLoaded"                },
-            {SeedClientTrigger::SeedChanged,                "SeedChanged"               },
             {SeedClientTrigger::Initialize,                 "Initialize"                },
         }
     );

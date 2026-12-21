@@ -102,7 +102,7 @@ namespace randomizer {
                 false
             );
 
-            game_seed().fire_client_trigger(seed::SeedClientTrigger::SaveLoaded, true);
+            game_seed().fire_client_trigger(seed::SeedClientTrigger::Initialize, true);
             game_seed().fire_client_trigger(seed::SeedClientTrigger::Spawn, true);
         });
 
@@ -141,11 +141,6 @@ namespace randomizer {
         [[maybe_unused]]
         auto on_restore_checkpoint = core::api::game::event_bus().on<core::api::game::events::RestoredCheckpoint>([](auto) {
             randomizer_seed.fire_client_trigger(seed::SeedClientTrigger::SaveLoaded);
-        });
-
-        [[maybe_unused]]
-        auto on_respawned = core::api::game::event_bus().on<core::api::game::events::RespawnedAfterDeath>([](auto) {
-            randomizer_seed.fire_client_trigger(seed::SeedClientTrigger::RespawnAfterDeath);
         });
 
         [[maybe_unused]]
@@ -239,7 +234,7 @@ namespace randomizer {
             case seed::SourceStatus::Ready:
                 seed_archive_save_data->seed_archive = *seed_archive;
                 randomizer_seed.read(seed_archive_save_data->seed_archive, seed::parse, true);
-                game_seed().fire_client_trigger(seed::SeedClientTrigger::SeedChanged, true);
+                game_seed().fire_client_trigger(seed::SeedClientTrigger::Initialize);
                 break;
             case seed::SourceStatus::Loading:
                 message_queue().enqueue({

@@ -247,14 +247,6 @@ namespace randomizer::seed {
         }
 
         execute_command(m_data.client_triggers.at(event));
-
-        if (
-            event == SeedClientTrigger::Spawn ||
-            event == SeedClientTrigger::SaveLoaded ||
-            event == SeedClientTrigger::SeedChanged
-        ) {
-            fire_client_trigger(SeedClientTrigger::Initialize, force_outside_game);
-        }
     }
 
     bool Seed::should_grant() const {
