@@ -217,6 +217,13 @@ namespace randomizer {
     void queue_input_unlocked_callback(std::function<void()> const& callback) { input_unlocked_callbacks.push_back(callback); }
 
     void reread_seed_source() {
+        if (!core::api::scenes::is_in_game()) {
+            message_queue().enqueue({
+               .text = core::Property<std::string>("Enter a save file to reload its seed."),
+            }, true);
+            return;
+        }
+
         const auto current_source = seed_meta_save_data->get_source();
 
         if (!current_source->allows_rereading()) {
