@@ -22,11 +22,8 @@ namespace randomizer::online {
         bool should_sync(core::api::uber_states::UntypedUberId state_id);
         void update();
 
-        void set_synced_states(std::unordered_set<core::api::uber_states::UntypedUberId>&& synced);
-        [[nodiscard]] std::unordered_set<core::api::uber_states::UntypedUberId> const& get_synced_states() const { return m_synced_states; }
-
-        void clear_unsyncables();
-        void set_unsyncable(core::api::uber_states::UntypedUberId state_id, bool value);
+        void set_server_synced_states(std::unordered_set<core::api::uber_states::UntypedUberId>&& synced);
+        [[nodiscard]] std::unordered_set<core::api::uber_states::UntypedUberId> const& get_synced_states() const { return m_server_synced_states; }
 
         auto& event_bus() { return m_event_bus; }
         void start_queueing_changes();
@@ -36,8 +33,8 @@ namespace randomizer::online {
         bool m_queueing_changes = false;
         events::bus_t m_event_bus;
         std::vector<std::pair<core::api::uber_states::UntypedUberState, double>> m_queued_changes;
-        std::unordered_set<core::api::uber_states::UntypedUberId> m_unsyncable_states;
-        std::unordered_set<core::api::uber_states::UntypedUberId> m_synced_states;
+        /** Uber State IDs the server requested the client to sync during the init handshake */
+        std::unordered_set<core::api::uber_states::UntypedUberId> m_server_synced_states;
         std::unordered_map<core::api::uber_states::UntypedUberId, double> m_current_frame_changes;
     };
 } // namespace randomizer::online

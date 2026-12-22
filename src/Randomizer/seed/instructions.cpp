@@ -272,6 +272,10 @@ namespace randomizer::seed {
         m_event_bus_handles.push_back(core::api::game::event_bus().on<core::api::game::events::RenderDebugVisuals>([this](auto) {
             render_debug_visuals();
         }));
+
+        m_event_bus_handles.push_back(multiplayer_universe().uber_state_handler().event_bus().on<online::UberStateHandler::events::BeforeSyncUberState>([this](const auto& event) {
+            event.prevent_sync = event.prevent_sync || m_sync_disabled_uber_ids.contains(event.uber_id);
+        }));
     }
 
     nlohmann::json SeedExecutionEnvironment::json_serialize() {
@@ -544,6 +548,14 @@ namespace randomizer::seed {
     void SeedExecutionEnvironment::set_trial_hint(trials::SpiritTrialLocation location, const std::string& hint) {
         this->m_trial_hints.insert({location, hint});
         this->m_trial_hints_dirty = true;
+    }
+
+    void SeedExecutionEnvironment::set_sync_disabled(const core::api::uber_states::UntypedUberId& id) {
+        m_sync_disabled_uber_ids.insert(id);
+    }
+
+    void SeedExecutionEnvironment::set_sync_allowed(const core::api::uber_states::UntypedUberId& id) {
+        m_sync_disabled_uber_ids.erase(id);
     }
 
     void SeedExecutionEnvironment::restore_serialized_data_to_runtime() {

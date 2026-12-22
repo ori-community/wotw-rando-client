@@ -358,6 +358,19 @@ namespace randomizer::seed {
          */
         void set_trial_hint(trials::SpiritTrialLocation location, const std::string& hint);
 
+        /**
+         * Marks a Uber ID to never sync with the server
+         */
+        void set_sync_disabled(const core::api::uber_states::UntypedUberId& id);
+
+        /**
+         * Marks a Uber ID to be allowed to sync with the server.
+         * The current server implementation must explicitly allow syncing the uber
+         * ID though, so it's currently not possible to force-sync a uber state using
+         * this.
+         */
+        void set_sync_allowed(const core::api::uber_states::UntypedUberId& id);
+
     private:
         // Serialized properties.
         // These are only serialized on-demand in json_serialize():
@@ -366,6 +379,7 @@ namespace randomizer::seed {
         std::unordered_map<std::size_t, SeedShape> m_shapes;
         std::unordered_map<trials::SpiritTrialLocation, std::string> m_trial_hints;
         std::vector<SerializedWheelItem> m_serialized_wheel_items;
+        std::unordered_set<core::api::uber_states::UntypedUberId> m_sync_disabled_uber_ids;
 
         NLOHMANN_DEFINE_TYPE_INTRUSIVE(
             SeedExecutionEnvironment,
@@ -373,7 +387,8 @@ namespace randomizer::seed {
             m_serialized_warp_icons,
             m_shapes,
             m_trial_hints,
-            m_serialized_wheel_items
+            m_serialized_wheel_items,
+            m_sync_disabled_uber_ids
         );
 
         // Runtime

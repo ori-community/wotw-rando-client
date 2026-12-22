@@ -50,7 +50,7 @@ namespace {
 
             // Prevent outgoing changes
             in_trial_should_sync_handle = randomizer::multiplayer_universe().uber_state_handler().event_bus().on<randomizer::online::UberStateHandler::events::BeforeSyncUberState>([](const auto& event) {
-                event.prevent_sync = event.uber_id.group != 44964;  // Trials group; only sync trials
+                event.prevent_sync = event.uber_id.group != 44964;  // Trials group; only sync trials while running a trial
             });
         } else {
             in_trial_uber_state_changed_handle = nullptr;

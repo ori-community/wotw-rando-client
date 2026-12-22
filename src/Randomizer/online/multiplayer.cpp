@@ -546,7 +546,7 @@ namespace randomizer::online {
             state_ids.emplace(id.group(), id.state());
         }
 
-        m_uber_state_handler.set_synced_states(std::move(state_ids));
+        m_uber_state_handler.set_server_synced_states(std::move(state_ids));
 
         if (m_should_block_starting_new_game != message->blockstartingnewgame()) {
             m_should_block_starting_new_game = message->blockstartingnewgame();

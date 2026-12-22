@@ -12,7 +12,7 @@ INSTRUCTION(ServerSyncEnable)
 
     void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
         const core::api::uber_states::UntypedUberId state_id(group, member);
-        multiplayer_universe().uber_state_handler().set_unsyncable(state_id, false);
+        environment.set_sync_allowed(state_id);
     }
 
     [[nodiscard]] std::string to_string(const Seed& seed, const memory::SeedMemory& memory) override {

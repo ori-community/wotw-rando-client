@@ -13,11 +13,7 @@ namespace randomizer::online {
     }
 
     bool UberStateHandler::should_sync(const core::api::uber_states::UntypedUberId state_id) {
-        if (!m_synced_states.contains(state_id)) {
-            return false;
-        }
-
-        if (m_unsyncable_states.contains(state_id)) {
+        if (!m_server_synced_states.contains(state_id)) {
             return false;
         }
 
@@ -40,20 +36,8 @@ namespace randomizer::online {
         m_current_frame_changes.clear();
     }
 
-    void UberStateHandler::set_synced_states(std::unordered_set<core::api::uber_states::UntypedUberId>&& synced) {
-        m_synced_states = std::move(synced);
-    }
-
-    void UberStateHandler::clear_unsyncables() {
-        m_unsyncable_states.clear();
-    }
-
-    void UberStateHandler::set_unsyncable(core::api::uber_states::UntypedUberId state_id, bool value) {
-        if (value) {
-            m_unsyncable_states.emplace(state_id);
-        } else {
-            m_unsyncable_states.erase(state_id);
-        }
+    void UberStateHandler::set_server_synced_states(std::unordered_set<core::api::uber_states::UntypedUberId>&& synced) {
+        m_server_synced_states = std::move(synced);
     }
 
     void UberStateHandler::start_queueing_changes() {
