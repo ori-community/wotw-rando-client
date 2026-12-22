@@ -23,7 +23,7 @@ namespace core::save_meta {
      * Normal Ori save files start with a 12 integer (as of patch 3).
      */
     constexpr int SAVE_META_FILE_MAGIC = 1;
-    constexpr int SAVE_META_FILE_VERSION = 4; // Increment on breaking changes
+    constexpr int SAVE_META_FILE_VERSION = 5; // Increment on breaking changes
 
     namespace {
         struct SaveMetaSlotConfiguration {
