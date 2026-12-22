@@ -303,6 +303,15 @@ namespace randomizer::seed {
             };
         }
 
+        m_serialized_spoiler_map_icons.clear();
+        for (const auto& [id, icon]: m_spoiler_map_icons) {
+            m_serialized_spoiler_map_icons[id] = {
+                icon->label_text.get(),
+                icon->world_position.get(),
+                icon->type.get(),
+            };
+        }
+
         m_serialized_wheel_items.clear();
         for (const auto& [wheel_id, wheel] : features::wheel::get_wheels()) {
             if (wheel.locked) {
@@ -340,6 +349,7 @@ namespace randomizer::seed {
         m_prevent_grant = false;
         m_serialized_free_message_boxes.clear();
         m_serialized_warp_icons.clear();
+        m_serialized_spoiler_map_icons.clear();
         m_shapes.clear();
         m_warp_icons.clear();
         m_trial_hints.clear();
@@ -586,6 +596,12 @@ namespace randomizer::seed {
         for (const auto& [id, serialized_icon] : m_serialized_warp_icons) {
             const auto warp_icon = instructions::WarpIcon::create_warp_icon(serialized_icon.position, serialized_icon.label);
             m_warp_icons[id] = warp_icon;
+        }
+
+        m_spoiler_map_icons.clear();
+        for (const auto& [id, serialized_icon] : m_serialized_spoiler_map_icons) {
+            const auto spoiler_map_icon = instructions::SpoilerMapIcon::create_spoiler_map_icon(serialized_icon.position, serialized_icon.type, serialized_icon.label);
+            m_spoiler_map_icons[id] = spoiler_map_icon;
         }
 
         features::wheel::reset_all_wheels();

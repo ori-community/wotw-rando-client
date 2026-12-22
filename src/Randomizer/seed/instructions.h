@@ -160,6 +160,19 @@ namespace randomizer::seed {
         );
     };
 
+    struct SerializedSpoilerMapIcon {
+        std::string label;
+        app::Vector2 position;
+        map::icons::MapIcon::Type type;
+
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE(
+            SerializedSpoilerMapIcon,
+            label,
+            position,
+            type
+        );
+    };
+
     struct SerializedWheelItem {
         int wheel;
         features::wheel::WheelItemPosition position;
@@ -376,6 +389,7 @@ namespace randomizer::seed {
         // These are only serialized on-demand in json_serialize():
         std::unordered_map<std::size_t, SerializedFreeMessageBox> m_serialized_free_message_boxes;
         std::unordered_map<std::size_t, SerializedWarpIcon> m_serialized_warp_icons;
+        std::unordered_map<std::size_t, SerializedSpoilerMapIcon> m_serialized_spoiler_map_icons;
         std::unordered_map<std::size_t, SeedShape> m_shapes;
         std::unordered_map<trials::SpiritTrialLocation, std::string> m_trial_hints;
         std::vector<SerializedWheelItem> m_serialized_wheel_items;
@@ -385,6 +399,7 @@ namespace randomizer::seed {
             SeedExecutionEnvironment,
             m_serialized_free_message_boxes,
             m_serialized_warp_icons,
+            m_serialized_spoiler_map_icons,
             m_shapes,
             m_trial_hints,
             m_serialized_wheel_items,

@@ -11,7 +11,7 @@ INSTRUCTION(SpoilerMapIcon)
     std::size_t id;
     map::icons::MapIcon::Type icon_type;
 
-    void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
+    static map::icons::MapIcon::ptr_t create_spoiler_map_icon(const app::Vector2& world_position, map::icons::MapIcon::Type type, const std::string& label) {
         static map::icons::MapIcon::visibility_effect_fn_t spoiler_icon_visibility_effect_fn = [] (const map::filter::MapFilter& filter) {
             return filter == map::filter::MapFilter::Spoiler
                 ? map::icons::MapIcon::Visibilities::visible
@@ -19,17 +19,25 @@ INSTRUCTION(SpoilerMapIcon)
         };
 
         const auto map_icon = std::make_shared<map::icons::MapIcon>(
-            icon_type,
-            memory.heap.get<std::string>(0),
-            app::Vector2{memory.heap.get<float>(0), memory.heap.get<float>(1)},
+            type,
+            label,
+            world_position,
             spoiler_icon_visibility_effect_fn
         );
 
         map_icon->label_color.set(app::Color{1.0, 1.0, 1.0, 1.0});
 
+        return map_icon;
+    }
+
+    void execute(Seed& seed, memory::SeedMemory& memory, SeedExecutionEnvironment& environment) override {
         environment.set_spoiler_map_icon(
             id,
-            map_icon
+            create_spoiler_map_icon(
+                app::Vector2{memory.heap.get<float>(0), memory.heap.get<float>(1)},
+                icon_type,
+                memory.heap.get<std::string>(0)
+            )
         );
     }
 
