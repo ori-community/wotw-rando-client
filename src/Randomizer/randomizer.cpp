@@ -28,9 +28,9 @@ namespace randomizer {
     using namespace app::classes;
 
     namespace {
-        seed::Seed randomizer_seed;
         online::NetworkClient network_client_instance;
         online::MultiplayerUniverse multiplayer_universe_instance;
+        seed::Seed randomizer_seed;
         seedgen_interface::SeedgenService seedgen_service_instance;
         messages::MessageQueue message_queue_instance({0.f, 3.f});
         messages::RecentMessagesView recent_messages_view_instance{};
