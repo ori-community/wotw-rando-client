@@ -54,6 +54,8 @@ namespace randomizer::seedgen_interface {
         /** Set the seedgen info that is passed to seedgen for the reach check */
         void set_seedgen_info(const std::optional<nlohmann::json>& json);
 
+        const core::Property<std::optional<std::string>>& seedgen_info_json_string();
+
     private:
         class HttpClient {
         public:
@@ -106,7 +108,7 @@ namespace randomizer::seedgen_interface {
         void query_reach_check(const response_fn<ReachCheck>& callback);
 
         HttpClient m_client;
-        std::optional<std::string> m_seedgen_info_json_string;
+        core::Property<std::optional<std::string>> m_seedgen_info_json_string;
         core::Property<std::optional<MapIconSets>> m_map_icon_sets;
         core::Property<std::optional<RelevantUberStates>> m_relevant_uber_states;
         core::Property<std::unordered_set<int64_t>> m_reachable_map_icon_set_indices;

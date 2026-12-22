@@ -38,9 +38,9 @@ namespace randomizer::map::filter {
     bool is_filter_available(const MapFilter filter) {
         switch (filter) {
             case MapFilter::InLogic:
-                return uber_states::state<"map", "inLogicFilterAvailable">().get();
+                return uber_states::state<"map", "inLogicFilterAvailable">().get() &&
+                    seedgen_service().seedgen_info_json_string().get().has_value();
             case MapFilter::Collectibles:
-                return true;
             case MapFilter::Quests:
                 return true;
             case MapFilter::Players:

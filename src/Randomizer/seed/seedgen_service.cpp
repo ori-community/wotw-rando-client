@@ -85,13 +85,17 @@ namespace randomizer::seedgen_interface {
 
     void SeedgenService::set_seedgen_info(const std::optional<nlohmann::json>& json) {
         if (json.has_value()) {
-            m_seedgen_info_json_string = json->dump();
+            m_seedgen_info_json_string.set(json->dump());
         } else {
-            m_seedgen_info_json_string = std::nullopt;
+            m_seedgen_info_json_string.set(std::nullopt);
         }
 
         m_reachable_map_icon_set_indices_update_pending = true;
         update_reachable_map_icon_set_indices_async_if_needed();
+    }
+
+    const core::Property<std::optional<std::string>>& SeedgenService::seedgen_info_json_string() {
+        return m_seedgen_info_json_string;
     }
 
     SeedgenService::HttpClient::HttpClient() {
@@ -322,7 +326,7 @@ namespace randomizer::seedgen_interface {
     void SeedgenService::query_reach_check(const response_fn<ReachCheck>& callback) {
         nlohmann::json body;
 
-        if (!m_seedgen_info_json_string.has_value()) {
+        if (!m_seedgen_info_json_string.get().has_value()) {
             callback(std::nullopt);
             return;
         }
